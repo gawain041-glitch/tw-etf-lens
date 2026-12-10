@@ -19,6 +19,9 @@
   --warn-bg: #fdf6e7;
   --warn-line: #ebd39f;
   --warn-ink: #6e4d0c;
+  --deriv-bg: #fef3dc;
+  --deriv-ink: #8f4f00;
+  --deriv-bar: linear-gradient(90deg, #c97a16, #eba034);
   --radius: 1rem;
   --radius-sm: 0.625rem;
 }
@@ -82,13 +85,13 @@ summary:focus-visible {
 }
 
 .header-inner {
-  width: min(100% - 2rem, 64rem);
+  width: min(100% - 2rem, 66rem);
   margin: 0 auto;
   min-height: 3.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.85rem;
   flex-wrap: wrap;
   padding: 0.5rem 0;
 }
@@ -101,6 +104,7 @@ summary:focus-visible {
   font-size: 1.05rem;
   letter-spacing: 0.01em;
   color: #fff;
+  flex-wrap: wrap;
 }
 
 .brand-mark {
@@ -109,31 +113,31 @@ summary:focus-visible {
   line-height: 1;
 }
 
-.header-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.header-pill {
+.header-select {
   font-size: 0.8rem;
-  padding: 0.25rem 0.65rem;
+  font-weight: 600;
+  padding: 0.28rem 0.65rem;
   border-radius: 999px;
   background: rgba(139, 228, 196, 0.14);
   color: var(--brand-mint);
-  border: 1px solid rgba(139, 228, 196, 0.25);
-  white-space: nowrap;
+  border: 1px solid rgba(139, 228, 196, 0.3);
+  cursor: pointer;
+}
+
+.header-select option {
+  background: #102f2b;
+  color: #ffffff;
 }
 
 .nav-tabs {
   display: flex;
   gap: 0.35rem;
+  flex-wrap: wrap;
 }
 
 .nav-tab {
-  min-height: 2.35rem;
-  padding: 0.35rem 0.85rem;
+  min-height: 2.3rem;
+  padding: 0.32rem 0.85rem;
   border-radius: 0.55rem;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: transparent;
@@ -156,9 +160,24 @@ summary:focus-visible {
 
 /* Main Frame */
 .frame {
-  width: min(100% - 2rem, 64rem);
+  width: min(100% - 2rem, 66rem);
   margin: 0 auto;
   padding: 1.75rem 0 3.5rem;
+}
+
+.history-banner {
+  background: #e8f1fb;
+  border: 1px solid #b9d5f4;
+  color: #123c69;
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .hero {
@@ -273,6 +292,7 @@ summary:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+  align-items: center;
 }
 
 /* Form Controls */
@@ -286,23 +306,34 @@ summary:focus-visible {
 
 .search-row {
   display: flex;
-  gap: 0.65rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
   align-items: center;
   margin-bottom: 0.85rem;
 }
 
-.text-input {
-  flex: 1 1 16rem;
-  min-height: 2.75rem;
-  padding: 0.55rem 0.85rem;
+.text-input,
+.select-input {
+  min-height: 2.65rem;
+  padding: 0.48rem 0.8rem;
   border: 1.5px solid var(--line);
   border-radius: var(--radius-sm);
   background: #fff;
   transition: border-color 0.15s ease;
 }
 
-.text-input:focus {
+.text-input {
+  flex: 1 1 14rem;
+}
+
+.select-input {
+  flex: 0 1 auto;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.text-input:focus,
+.select-input:focus {
   border-color: var(--focus);
   outline: none;
 }
@@ -314,8 +345,8 @@ summary:focus-visible {
 }
 
 .pill-btn {
-  min-height: 2.35rem;
-  padding: 0.3rem 0.75rem;
+  min-height: 2.3rem;
+  padding: 0.28rem 0.75rem;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: #fff;
@@ -323,6 +354,7 @@ summary:focus-visible {
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .pill-btn.is-active {
@@ -352,7 +384,7 @@ summary:focus-visible {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease;
 }
 
 .chip:hover:not(:disabled) {
@@ -401,7 +433,7 @@ summary:focus-visible {
 
 .position-info {
   min-width: 11rem;
-  flex: 1 1 12rem;
+  flex: 1 1 13rem;
 }
 
 .position-code {
@@ -409,7 +441,8 @@ summary:focus-visible {
   font-size: 1rem;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .badge {
@@ -420,6 +453,7 @@ summary:focus-visible {
   font-weight: 600;
   background: var(--soft);
   color: var(--accent);
+  white-space: nowrap;
 }
 
 .badge-active {
@@ -427,9 +461,40 @@ summary:focus-visible {
   color: #194d8a;
 }
 
+.badge-issuer {
+  background: #eef2f3;
+  color: #3a5251;
+}
+
+.badge-deriv {
+  background: var(--deriv-bg);
+  color: var(--deriv-ink);
+}
+
 .badge-custom {
   background: #f5eafa;
   color: #6c2a8a;
+}
+
+.badge-new {
+  background: #fde8ec;
+  color: #a11a2e;
+}
+
+.badge-removed {
+  background: #e5f5ee;
+  color: #066349;
+}
+
+.mkt-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: #eef4f2;
+  padding: 0.04rem 0.35rem;
+  border-radius: 0.25rem;
+  margin-top: 0.15rem;
 }
 
 .position-name {
@@ -488,7 +553,7 @@ summary:focus-visible {
   border-radius: var(--radius-sm);
   padding: 0.7rem 0.95rem;
   font-size: 0.88rem;
-  margin-top: 0.85rem;
+  margin-top: 0.75rem;
 }
 
 .notice-warn {
@@ -500,7 +565,7 @@ summary:focus-visible {
 /* Summary KPI Cards */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
   gap: 0.85rem;
 }
 
@@ -508,17 +573,25 @@ summary:focus-visible {
   background: var(--stat-bg);
   color: #ffffff;
   border-radius: 0.85rem;
-  padding: 1.1rem 1.2rem;
+  padding: 1.05rem 1.15rem;
+}
+
+.stat-card-deriv {
+  background: #4e3410;
 }
 
 .stat-label {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--stat-label);
   margin-bottom: 0.25rem;
 }
 
+.stat-card-deriv .stat-label {
+  color: #f9dfb4;
+}
+
 .stat-value {
-  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  font-size: clamp(1.38rem, 2.8vw, 1.8rem);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -526,9 +599,13 @@ summary:focus-visible {
 
 .stat-note {
   margin-top: 0.3rem;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: #d6f5eb;
-  opacity: 0.9;
+  opacity: 0.92;
+}
+
+.stat-card-deriv .stat-note {
+  color: #fcebd0;
 }
 
 /* Top 10 Horizontal Exposure Bars */
@@ -548,11 +625,16 @@ summary:focus-visible {
   font-weight: 700;
   color: var(--muted);
   margin-bottom: 0.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .bar-row {
   display: grid;
-  grid-template-columns: 7.5rem 1fr 4.4rem;
+  grid-template-columns: 9.5rem 1fr 4.4rem;
   align-items: center;
   gap: 0.65rem;
   font-size: 0.86rem;
@@ -560,7 +642,7 @@ summary:focus-visible {
 
 @media (max-width: 520px) {
   .bar-row {
-    grid-template-columns: 6rem 1fr 3.8rem;
+    grid-template-columns: 7rem 1fr 3.8rem;
     font-size: 0.82rem;
   }
 }
@@ -585,6 +667,10 @@ summary:focus-visible {
   border-radius: 999px;
 }
 
+.bar-fill-deriv {
+  background: var(--deriv-bar);
+}
+
 .bar-val {
   text-align: right;
   font-weight: 700;
@@ -600,19 +686,19 @@ summary:focus-visible {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: 0.91rem;
 }
 
 th,
 td {
-  padding: 0.7rem 0.6rem;
+  padding: 0.68rem 0.55rem;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: middle;
 }
 
 th {
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -623,6 +709,18 @@ th.num,
 td.num {
   text-align: right;
   white-space: nowrap;
+}
+
+tbody tr.clickable-row {
+  cursor: pointer;
+}
+
+tbody tr.clickable-row:hover {
+  background: #f4faf7;
+}
+
+tbody tr.is-selected-row {
+  background: #e7f4ef;
 }
 
 .sort-btn {
@@ -658,7 +756,7 @@ td.num {
 
 .ticker-sub {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -710,7 +808,7 @@ tr.detail-row > td {
   margin-bottom: 0.2rem;
 }
 
-/* Overlap bar */
+/* Overlap & share mini bar */
 .overlap-cell {
   display: inline-flex;
   align-items: center;
@@ -734,6 +832,23 @@ tr.detail-row > td {
   border-radius: 999px;
 }
 
+/* Diff summary pills */
+.diff-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.diff-pill {
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #f4f8f7;
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 /* Source cards */
 .source-grid {
   display: grid;
@@ -751,11 +866,12 @@ tr.detail-row > td {
 
 .source-card h3 {
   margin: 0 0 0.35rem;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .source-meta {
@@ -802,15 +918,7 @@ details.doc-box ul {
   font-size: 0.88rem;
 }
 
-/* Reverse Lookup */
-.lookup-card {
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  padding: 1rem 1.15rem;
-  margin-bottom: 0.9rem;
-  background: #fbfdfd;
-}
-
+/* Lookup */
 .lookup-head {
   display: flex;
   align-items: baseline;
@@ -828,7 +936,7 @@ details.doc-box ul {
 /* Custom Import Form */
 .import-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0.75rem;
   margin-bottom: 0.75rem;
 }

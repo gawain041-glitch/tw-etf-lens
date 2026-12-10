@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>台股ETF 持股透視｜AUM 前 30 大即時分析</title>
-  <meta name="description" content="輸入你的台股 ETF 持股金額，一鍵透視實際持有的公司曝險、單日報酬貢獻、ETF 兩兩重疊率，並支援反查個股與每日自動更新。">
+  <title>台股ETF 持股透視與競品觀測站｜AUM 前 30 大每日更新</title>
+  <meta name="description" content="輸入你的台股 ETF 持股金額，透視現股與期貨真實曝險、上市櫃分日報酬貢獻、ETF 兩兩重疊率，並提供投信市佔與每日歷史快照異動觀測。">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
@@ -13,22 +13,29 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">◫</span>
         <span>台股ETF 持股透視</span>
-        <span id="headerDateBadge" class="header-pill">載入資料中…</span>
+        <select id="snapshotDateSelect" class="header-select" aria-label="切換歷史快照日期">
+          <option value="latest">載入快照中…</option>
+        </select>
       </div>
       <nav class="nav-tabs" aria-label="主要功能頁籤">
         <button type="button" class="nav-tab is-active" data-view="portfolio">組合透視</button>
         <button type="button" class="nav-tab" data-view="lookup">反查個股</button>
-        <button type="button" class="nav-tab" data-view="universe">前30大與匯入</button>
+        <button type="button" class="nav-tab" data-view="universe">競品觀測與匯入</button>
       </nav>
     </div>
   </header>
 
   <main class="frame">
+    <div id="historyModeBanner" class="history-banner hidden">
+      <span id="historyModeText"></span>
+      <button type="button" id="backToLatestBtn" class="btn btn-sm">切回最新快照</button>
+    </div>
+
     <!-- VIEW 1: PORTFOLIO X-RAY -->
     <section id="view-portfolio">
       <div class="hero">
-        <h1>我到底買了哪些公司？</h1>
-        <p class="hero-sub">收錄台股 AUM 規模前 30 大 ETF 完整每日成分股，自動拆解真實公司曝險、單日股價貢獻與重疊率。</p>
+        <h1>我到底買了哪些公司與期貨部位？</h1>
+        <p class="hero-sub">收錄台股 AUM 規模前 30 大 ETF 完整每日成分股與期貨部位，拆解真實曝險、上市櫃分日漲跌貢獻與重疊率。</p>
       </div>
 
       <!-- Portfolio Builder Panel -->
@@ -39,22 +46,26 @@
             <p class="panel-sub">點選下方 ETF 加入組合並填入市值（NT$），最多同時比較 8 檔。</p>
           </div>
           <div class="btn-group">
-            <button type="button" id="demoPairBtn" class="btn btn-soft btn-sm">載入 0050＋006208 示範</button>
-            <button type="button" id="demoDivBtn" class="btn btn-soft btn-sm">載入高股息三雄</button>
+            <button type="button" id="demoPairBtn" class="btn btn-soft btn-sm">0050＋006208</button>
+            <button type="button" id="demoDivBtn" class="btn btn-soft btn-sm">高股息三雄</button>
+            <button type="button" id="demoActiveBtn" class="btn btn-soft btn-sm">主動＋期貨示範</button>
             <button type="button" id="shareUrlBtn" class="btn btn-sm">複製分享連結</button>
             <button type="button" id="clearAllBtn" class="btn btn-sm">清空</button>
           </div>
         </div>
 
-        <label class="field-label" for="etfSearch">搜尋 ETF（代號、名稱或主動／被動）</label>
+        <label class="field-label" for="etfSearch">搜尋 ETF（代號、名稱、投信或主動／被動）</label>
         <div class="search-row">
           <input
             id="etfSearch"
             type="search"
             class="text-input"
-            placeholder="例如：0050、高股息、主動、00981A…"
+            placeholder="例如：0050、國泰、主動、00406A…"
             autocomplete="off"
           >
+          <select id="portfolioIssuerFilter" class="select-input" aria-label="依投信篩選">
+            <option value="all">全部投信</option>
+          </select>
           <div class="filter-pills" role="group" aria-label="策略篩選">
             <button type="button" class="pill-btn is-active" data-strategy="all">全部</button>
             <button type="button" class="pill-btn" data-strategy="被動式">被動式</button>
@@ -81,20 +92,24 @@
           <div id="summaryNotices"></div>
         </section>
 
-        <!-- Actual Holdings & Return Attribution -->
+        <!-- Actual Holdings & Futures Exposure Table -->
         <section class="panel" aria-labelledby="holdingsHeading">
           <div class="panel-head">
             <div>
-              <h2 id="holdingsHeading" class="panel-title">實際持股與報酬貢獻</h2>
+              <h2 id="holdingsHeading" class="panel-title">實際曝險與報酬貢獻</h2>
               <p id="holdingsMeta" class="panel-sub num"></p>
             </div>
-            <div class="btn-group" style="flex-wrap:nowrap; align-items:center;">
+            <div class="btn-group" style="flex-wrap:wrap; align-items:center;">
+              <div class="filter-pills" role="group" aria-label="期貨曝險切換">
+                <button type="button" class="pill-btn is-active" data-deriv-mode="include">含期貨曝險</button>
+                <button type="button" class="pill-btn" data-deriv-mode="exclude">僅看現股</button>
+              </div>
               <input
                 id="holdingFilter"
                 type="search"
                 class="text-input"
-                style="min-height:2.1rem; padding:0.25rem 0.65rem; width:10.5rem; flex:0 0 auto; font-size:0.86rem;"
-                placeholder="篩選成分股…"
+                style="min-height:2.1rem; padding:0.25rem 0.65rem; width:10rem; flex:0 0 auto; font-size:0.86rem;"
+                placeholder="篩選成分股／期貨…"
               >
               <button type="button" id="exportCsvBtn" class="btn btn-soft btn-sm" style="white-space:nowrap;">匯出 CSV</button>
             </div>
@@ -106,7 +121,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>公司（點擊展開明細）</th>
+                  <th>標的（點擊展開明細）</th>
                   <th class="num">
                     <button type="button" class="sort-btn is-sorted" data-sort="weight">權重 ↓</button>
                   </th>
@@ -130,7 +145,7 @@
         <section id="overlapPanel" class="panel hidden" aria-labelledby="overlapHeading">
           <div class="panel-head">
             <div>
-              <h2 id="overlapHeading" class="panel-title">ETF 兩兩重疊</h2>
+              <h2 id="overlapHeading" class="panel-title">ETF 兩兩重疊（現股部位）</h2>
               <p class="panel-sub">以各成分股兩檔權重取較小值加總（點擊組合可展開重疊公司明細）。</p>
             </div>
           </div>
@@ -154,30 +169,31 @@
         <div class="panel-head">
           <div>
             <h2 id="sourcesHeading" class="panel-title">持股資料與涵蓋率</h2>
-            <p id="sourcesSub" class="panel-sub">顯示目前已選 ETF 的持股來源、基準日與部位組成。</p>
+            <p id="sourcesSub" class="panel-sub">顯示目前已選 ETF 的投信、持股基準日與現股／期貨組成。</p>
           </div>
         </div>
         <div id="sourcesGrid" class="source-grid"></div>
 
         <details class="doc-box">
-          <summary>每日自動更新機制（GitHub Actions）</summary>
+          <summary>每日自動更新與歷史快照歸檔（GitHub Actions）</summary>
           <p>
-            本網站為純靜態網頁，資料由 GitHub Actions 於每個工作日台北時間 <strong>15:30</strong> 與 <strong>20:00</strong> 自動執行更新腳本，抓取：
+            本網站為純靜態網頁，資料由 GitHub Actions 於每個工作日台北時間 <strong>15:30</strong> 與 <strong>20:00</strong> 自動抓取並歸檔：
           </p>
           <ul>
-            <li><strong>ETF 規模排名（AUM 前 30 大）</strong>：臺灣證券交易所基本市況 <code>all_etf.txt</code> 與 OpenAPI <code>t187ap47_L</code>。</li>
-            <li><strong>完整每日持股明細</strong>：各投信每日依法申報之成分股與期貨部位（透過結構化彙整頁每日同步，單檔失敗自動保留前次快照）。</li>
-            <li><strong>個股收盤漲跌幅</strong>：臺灣證券交易所 OpenAPI <code>STOCK_DAY_ALL</code> 與櫃買中心 OpenAPI <code>tpex_mainboard_daily_close_quotes</code>。</li>
+            <li><strong>ETF 規模排名與投信歸屬</strong>：臺灣證券交易所基本市況 <code>all_etf.txt</code> 與 OpenAPI <code>t187ap47_L</code>。</li>
+            <li><strong>完整每日現股與期貨部位</strong>：各投信每日申報明細（含台指期貨等衍生性商品，單檔異常自動保留前次快照）。</li>
+            <li><strong>上市／上櫃收盤漲跌幅（分市場標示）</strong>：證交所 <code>MI_INDEX</code>（備援 <code>STOCK_DAY_ALL</code>）與櫃買中心 <code>tpex_mainboard_daily_close_quotes</code>；若兩市場行情日不同，介面會分開標註絕不混標。</li>
+            <li><strong>歷史快照歸檔</strong>：每日自動保存 <code>data/history/YYYY-MM-DD.json</code>（保留近 90 個交易日），支援規模、名次與單檔持股日變動比對。</li>
           </ul>
         </details>
 
         <details class="doc-box">
           <summary>計算方式說明</summary>
           <ul>
-            <li><strong>個股組合權重</strong>：Σ（各 ETF 市值 ÷ 組合總市值 × 該 ETF 內成分股權重）</li>
-            <li><strong>等值金額（NT$）</strong>：組合總市值 × 個股組合權重</li>
-            <li><strong>單日報酬貢獻（個百分點）</strong>：個股組合權重 × 該股單日漲跌幅（%）</li>
-            <li><strong>ETF 兩兩加權重疊率</strong>：Σ min(ETF A 權重, ETF B 權重)，僅對共同持有成分股取較小值加總</li>
+            <li><strong>標的組合權重（含期貨）</strong>：Σ（各 ETF 市值 ÷ 組合總市值 × 該 ETF 內現股或期貨權重）</li>
+            <li><strong>總市場曝險</strong>：現股部位合計 ＋ 期貨／衍生性商品部位合計（含期貨之主動式 ETF 總曝險可能高於 100%）</li>
+            <li><strong>單日報酬貢獻（個百分點）</strong>：個股組合權重 × 該股單日收盤漲跌幅（%）；期貨合約與除權息當日無現股漲跌者不計入</li>
+            <li><strong>ETF 兩兩加權重疊率</strong>：Σ min(ETF A 權重, ETF B 權重)，僅對共同持有現股取較小值加總</li>
           </ul>
         </details>
       </section>
@@ -187,7 +203,7 @@
     <section id="view-lookup" class="hidden">
       <div class="hero">
         <h1>反查個股：哪些 ETF 買了這家公司？</h1>
-        <p class="hero-sub">輸入台灣股票代號或名稱（例如 2330、台積電、聯發科、鴻海），立即查看 AUM 前 30 大 ETF 的持股權重排行。</p>
+        <p class="hero-sub">輸入台灣股票代號或名稱（例如 2330、台積電、聯發科、鴻海），查看 AUM 前 30 大 ETF 與各投信持股權重排行。</p>
       </div>
 
       <section class="panel">
@@ -208,20 +224,59 @@
       <div id="lookupResults"></div>
     </section>
 
-    <!-- VIEW 3: TOP 30 UNIVERSE & CUSTOM IMPORT -->
+    <!-- VIEW 3: COMPETITOR OBSERVATORY & IMPORT -->
     <section id="view-universe" class="hidden">
       <div class="hero">
-        <h1>AUM 前 30 大台股 ETF 總覽與自訂匯入</h1>
-        <p class="hero-sub">依證交所最新已發行單位數與淨值動態排序，並支援在本機匯入任何自訂 ETF 持股 CSV 一起分析。</p>
+        <h1>競品觀測站：投信市佔、規模排名與每日持股異動</h1>
+        <p class="hero-sub">從「投信公司」與「每日歷史快照」雙維度追蹤 AUM 前 30 大台股 ETF 規模消長、名次變化與成分股／期貨加減碼。</p>
       </div>
 
-      <section class="panel">
+      <!-- Issuer Market Share Panel -->
+      <section class="panel" aria-labelledby="issuerShareHeading">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">AUM 前 30 大台股股票型 ETF</h2>
+            <h2 id="issuerShareHeading" class="panel-title">投信市佔與規模變動總覽</h2>
+            <p id="issuerShareMeta" class="panel-sub"></p>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="resetIssuerFilterBtn" class="btn btn-sm hidden">顯示全部投信</button>
+            <button type="button" id="reloadSnapshotBtn" class="btn btn-soft btn-sm">重新讀取快照</button>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>投信公司（點擊篩選下方榜單）</th>
+                <th class="num">入榜檔數（被動/主動）</th>
+                <th class="num">合計規模（億元）</th>
+                <th class="num">較前快照增減</th>
+                <th class="num">前30大市佔率</th>
+                <th>主力商品</th>
+              </tr>
+            </thead>
+            <tbody id="issuerSummaryBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Top 30 ETF Table with Issuer & Daily Diff -->
+      <section class="panel" aria-labelledby="universeHeading">
+        <div class="panel-head">
+          <div>
+            <h2 id="universeHeading" class="panel-title">AUM 前 30 大台股股票型 ETF</h2>
             <p id="universeMeta" class="panel-sub"></p>
           </div>
-          <button type="button" id="reloadSnapshotBtn" class="btn btn-soft btn-sm">重新讀取最新快照</button>
+          <div class="btn-group">
+            <select id="universeIssuerFilter" class="select-input" style="min-height:2.1rem; padding:0.25rem 0.65rem; font-size:0.85rem;" aria-label="榜單投信篩選">
+              <option value="all">全部投信</option>
+            </select>
+            <select id="universeStrategyFilter" class="select-input" style="min-height:2.1rem; padding:0.25rem 0.65rem; font-size:0.85rem;" aria-label="榜單類型篩選">
+              <option value="all">全部類型</option>
+              <option value="被動式">被動式</option>
+              <option value="主動式">主動式</option>
+            </select>
+          </div>
         </div>
         <div class="scroll">
           <table>
@@ -229,11 +284,12 @@
               <tr>
                 <th class="num">#</th>
                 <th>代號 / 名稱</th>
+                <th>投信</th>
                 <th>類型</th>
                 <th class="num">規模（億元）</th>
-                <th class="num">股票檔數</th>
-                <th class="num">股票權重</th>
-                <th>基準日</th>
+                <th class="num">較前日</th>
+                <th class="num">現股 / 期貨</th>
+                <th>持股日</th>
                 <th class="num">操作</th>
               </tr>
             </thead>
@@ -242,6 +298,29 @@
         </div>
       </section>
 
+      <!-- Historical Holdings Diff Observatory -->
+      <section id="diffPanel" class="panel" aria-labelledby="diffHeading">
+        <div class="panel-head">
+          <div>
+            <h2 id="diffHeading" class="panel-title">單檔 ETF 持股與期貨日變動觀測</h2>
+            <p class="panel-sub">選擇任一檔 ETF 與兩個歷史快照日，追蹤新進、剔除及權重加減碼明細。</p>
+          </div>
+        </div>
+
+        <div class="search-row">
+          <select id="diffFundSelect" class="select-input" aria-label="選擇觀測 ETF"></select>
+          <select id="diffBaseDateSelect" class="select-input" aria-label="選擇比較基準日"></select>
+          <div class="filter-pills" role="group" aria-label="變動顯示篩選">
+            <button type="button" class="pill-btn is-active" data-diff-filter="changed">僅看有變動</button>
+            <button type="button" class="pill-btn" data-diff-filter="all">顯示全部部位</button>
+          </div>
+        </div>
+
+        <div id="diffSummary" class="diff-summary"></div>
+        <div id="diffTableWrap" class="scroll"></div>
+      </section>
+
+      <!-- Custom CSV Import -->
       <section class="panel">
         <div class="panel-head">
           <div>
@@ -260,6 +339,10 @@
             <div>
               <label class="field-label" for="customName">ETF 名稱</label>
               <input id="customName" class="text-input" style="width:100%;" placeholder="例如：凱基優選高股息30" required>
+            </div>
+            <div>
+              <label class="field-label" for="customIssuer">投信公司（選填）</label>
+              <input id="customIssuer" class="text-input" style="width:100%;" placeholder="例如：凱基投信">
             </div>
             <div>
               <label class="field-label" for="customDate">資料基準日</label>
@@ -285,7 +368,7 @@
   </main>
 
   <footer class="site-footer">
-    <div>台股ETF 持股透視 · 靜態前端＋GitHub Actions 每日自動更新 · 資料僅供研究參考，投資請以各投信官網公告為準</div>
+    <div>台股ETF 持股透視與競品觀測站 · 靜態前端＋GitHub Actions 每日自動歸檔更新 · 資料僅供研究參考，投資請以各投信官網公告為準</div>
   </footer>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
