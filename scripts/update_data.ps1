@@ -16,8 +16,9 @@ $RootDir = Split-Path -Parent $PSScriptRoot
 $SnapshotPath = Join-Path $RootDir "data\snapshot.json"
 $HistoryDir = Join-Path $RootDir "data\history"
 $HistoryIndexPath = Join-Path $HistoryDir "index.json"
-$TopN = 30
-$MaxHistoryDays = 90
+$TopN = 100
+$MaxHistoryDays = 60
+$RequestDelayMs = 450
 $UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 
 $OverseasRegex = '國外|海外|跨國|美國|日本|中國|香港|越南|歐洲|印度|全球|韓國|英國|澳洲|東南亞|債券|公債|公司債|美債|金融債|電信債|科技債|投等債|非投等|高收益|期貨|黃金|原油|白銀|黃豆|銅|比特幣|虛擬|不動產|REIT|NASDAQ|S&P|費城|道瓊|日經|恆生|滬深|MSCI世界|標普|那斯達克|富時|羅素|航運期|正2|反1'
@@ -45,7 +46,16 @@ $IssuerDomains = @(
     @("abfunds.com.tw", "聯博投信"),
     @("ftft.com.tw", "富蘭克林華美投信"),
     @("schroders.com", "施羅德投信"),
-    @("pgim.com", "保德信投信")
+    @("pgim.com", "保德信投信"),
+    @("hnitc.com.tw", "華南永昌投信"),
+    @("eastspring.com", "瀚亞投信"),
+    @("pinebridge.com", "柏瑞投信"),
+    @("blackrock.com", "貝萊德投信"),
+    @("nb.com", "路博邁投信"),
+    @("hsbc.com", "匯豐投信"),
+    @("manulife", "宏利投信"),
+    @("jsfunds.com.tw", "日盛投信"),
+    @("usitc.com.tw", "聯邦投信")
 )
 
 $IssuerPrefixes = @(
@@ -56,8 +66,12 @@ $IssuerPrefixes = @(
     @("復華", "復華投信"), @("野村", "野村投信"), @("永豐", "永豐投信"),
     @("第一金", "第一金投信"), @("兆豐", "兆豐投信"), @("台新", "台新投信"),
     @("新光", "新光投信"), @("安聯", "安聯投信"), @("摩根", "摩根投信"),
-    @("聯博", "聯博投信"), @("富蘭克林華美", "富蘭克林華美投信"),
-    @("玉山", "玉山投信"), @("施羅德", "施羅德投信"), @("保德信", "保德信投信")
+    @("聯博", "聯博投信"), @("富蘭克林華美", "富蘭克林華美投信"), @("FT", "富蘭克林華美投信"),
+    @("玉山", "玉山投信"), @("施羅德", "施羅德投信"), @("保德信", "保德信投信"),
+    @("華南永昌", "華南永昌投信"), @("華南", "華南永昌投信"), @("瀚亞", "瀚亞投信"),
+    @("柏瑞", "柏瑞投信"), @("貝萊德", "貝萊德投信"), @("路博邁", "路博邁投信"),
+    @("匯豐", "匯豐投信"), @("宏利", "宏利投信"), @("日盛", "日盛投信"),
+    @("聯邦", "聯邦投信")
 )
 
 function Resolve-Issuer([string]$issuerUrl, [string]$name, [string]$fullName = "") {
@@ -466,7 +480,13 @@ foreach ($item in $topEtfs) {
             $optNet = [math]::Round($optNetRaw, 2)
             $otherSum = [math]::Round($otherRaw, 2)
 
-            $cashPct = Fetch-MoneyDjCash $code $suffix
+            $prevF = if ($prevFunds.ContainsKey($code)) { $prevFunds[$code] } else { $null }
+            if ($null -ne $prevF -and $asOf -and "$($prevF.date)" -eq $asOf -and "$($prevF.cashCheckedDate)" -eq $asOf) {
+                $cashPct = $prevF.cashPct
+            } else {
+                Start-Sleep -Milliseconds 150
+                $cashPct = Fetch-MoneyDjCash $code $suffix
+            }
 
             $parsed = [ordered]@{
                 code              = [string]$code
@@ -505,6 +525,7 @@ foreach ($item in $topEtfs) {
                 derivatives       = $cleanFutures
                 derivativesSum    = [double]$futNet
                 cashPct           = $cashPct
+                cashCheckedDate   = [string]$asOf
                 cashSource        = if ($null -ne $cashPct) { "MoneyDJ 資產配置表" } else { "" }
                 source            = "MoneyDJ 全部持股 / 投信每日申報"
                 url               = [string]$url
@@ -529,7 +550,7 @@ foreach ($item in $topEtfs) {
         $fallbackFunds += $code
         Write-Host "      [MISS] $code no holdings found"
     }
-    Start-Sleep -Milliseconds 120
+    Start-Sleep -Milliseconds $RequestDelayMs
 }
 
 Write-Host "[4/5] Fetching daily closing quotes (TWSE MI_INDEX/OpenAPI + TPEx) ..."

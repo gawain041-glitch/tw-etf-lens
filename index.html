@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>台股ETF 持股透視與競品觀測站｜AUM 前 30 大每日更新</title>
+  <title>台股ETF 持股透視與競品觀測站｜AUM 前 100 大每日更新</title>
   <meta name="description" content="輸入你的台股 ETF 持股金額，透視現股、期貨多空與選擇權已收錄部位、上市櫃分日報酬貢獻、ETF 重疊率，並提供投信規模淨申贖與每日持股異動觀測。">
   <link rel="stylesheet" href="./css/style.css">
 </head>
@@ -35,7 +35,7 @@
     <section id="view-portfolio">
       <div class="hero">
         <h1>我到底買了哪些公司與衍生品部位？</h1>
-        <p class="hero-sub">收錄台股 AUM 前 30 大 ETF 每日現股、期貨多空與選擇權明細，拆解已收錄部位曝險、上市櫃分日報酬貢獻與現股重疊率。</p>
+        <p class="hero-sub">收錄台股 AUM 前 100 大（近乎全市場台股股票型）ETF 每日現股、期貨多空與選擇權明細，拆解已收錄部位曝險、上市櫃分日報酬貢獻與現股重疊率。</p>
       </div>
 
       <!-- Portfolio Builder Panel -->
@@ -183,7 +183,7 @@
             <li><strong>基金規模與淨申贖</strong>：採用證交所 <code>all_etf.txt</code> 當日已發行單位數（<code>c</code>）× 當日預估淨值（<code>f</code>）估算當日規模；同源前日規模以 <code>(c − d) × h</code> 重算，並另列受益單位淨增減（<code>d</code>）與淨申贖估算（億元）。</li>
             <li><strong>現股、期貨多空、選擇權與公告現金</strong>：完整收錄 MoneyDJ 全部持股頁中的現股（含股數）、期貨多空（含個股期貨）、選擇權（含賣出買權負權重），現金則直接取自資產配置表，未揭露者誠實標示「未揭露」不反推假造。</li>
             <li><strong>上市／上櫃收盤行情</strong>：優先採證交所 <code>MI_INDEX</code>（備援 <code>STOCK_DAY_ALL</code>）與櫃買 OpenAPI，兩市場行情日不同時分別標註，並明確標出除權息（<code>X</code>）未計入原因。</li>
-            <li><strong>每日歷史快照</strong>：自動歸檔 <code>data/history/YYYY-MM-DD.json</code>（保留近 90 個交易日），異動比對嚴格使用各檔 ETF 自己的真實持股基準日。</li>
+            <li><strong>每日歷史快照</strong>：自動歸檔 <code>data/history/YYYY-MM-DD.json</code>（保留近 60 個交易日），異動比對嚴格使用各檔 ETF 自己的真實持股基準日。</li>
           </ul>
         </details>
 
@@ -220,7 +220,7 @@
             <button type="button" class="pill-btn" data-lookup-sort="value">依持有金額（買最多）</button>
           </div>
         </div>
-        <div class="field-label" style="margin-top:0.25rem;">前 30 大 ETF 最常持有的公司</div>
+        <div class="field-label" style="margin-top:0.25rem;">台股 ETF 最常持有的公司</div>
         <div id="popularStockChips" class="chips"></div>
       </section>
 
@@ -231,7 +231,7 @@
     <section id="view-universe" class="hidden">
       <div class="hero">
         <h1>競品觀測站：投信市佔、規模淨申贖與持股異動</h1>
-        <p class="hero-sub">所有競品榜單與投信統計均嚴格讀取官方快照（不受本機自訂匯入影響），追蹤規模變動、單日淨申贖（吸金能力）與各檔真實持股基準日異動。</p>
+        <p class="hero-sub">所有競品榜單與投信統計均嚴格讀取官方快照（不受本機自訂匯入影響），追蹤前 100 大台股 ETF 規模變動、單日淨申贖（吸金能力）與各檔真實持股基準日異動。</p>
       </div>
 
       <!-- Issuer Market Share Panel -->
@@ -255,7 +255,7 @@
                 <th class="num">合計規模（億）</th>
                 <th class="num">單日規模變動</th>
                 <th class="num">單日淨申贖估算</th>
-                <th class="num">前30大市佔</th>
+                <th class="num">市佔率</th>
                 <th>主力商品</th>
               </tr>
             </thead>
@@ -268,10 +268,17 @@
       <section class="panel" aria-labelledby="universeHeading">
         <div class="panel-head">
           <div>
-            <h2 id="universeHeading" class="panel-title">AUM 前 30 大台股股票型 ETF（官方快照）</h2>
+            <h2 id="universeHeading" class="panel-title">AUM 前 100 大台股股票型 ETF（官方快照）</h2>
             <p id="universeMeta" class="panel-sub"></p>
           </div>
           <div class="btn-group">
+            <input
+              id="universeSearch"
+              type="search"
+              class="text-input"
+              style="min-height:2.1rem; padding:0.25rem 0.65rem; width:10rem; flex:0 0 auto; font-size:0.85rem;"
+              placeholder="搜尋代號／名稱…"
+            >
             <select id="universeIssuerFilter" class="select-input" style="min-height:2.1rem; padding:0.25rem 0.65rem; font-size:0.85rem;" aria-label="榜單投信篩選">
               <option value="all">全部投信</option>
             </select>
@@ -301,6 +308,7 @@
             <tbody id="universeBody"></tbody>
           </table>
         </div>
+        <div id="universeMoreWrap" style="margin-top:0.85rem; text-align:center;"></div>
       </section>
 
       <!-- Historical Holdings Diff Observatory -->
@@ -331,7 +339,7 @@
         <div class="panel-head">
           <div>
             <h2 class="panel-title">自訂籃子匯入（僅供組合透視，不影響官方榜單）</h2>
-            <p class="panel-sub">匯入的自訂 ETF 使用獨立識別碼儲存於你的瀏覽器，即使輸入相同代號（如 0050）也絕不會覆蓋或改動上方官方前 30 大統計。</p>
+            <p class="panel-sub">匯入的自訂 ETF 使用獨立識別碼儲存於你的瀏覽器，即使輸入相同代號（如 0050）也絕不會覆蓋或改動上方官方榜單統計。</p>
           </div>
           <button type="button" id="clearCustomBtn" class="btn btn-sm">清除自訂籃子</button>
         </div>

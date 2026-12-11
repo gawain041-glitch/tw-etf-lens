@@ -30,8 +30,9 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 SNAPSHOT_PATH = ROOT_DIR / "data" / "snapshot.json"
 HISTORY_DIR = ROOT_DIR / "data" / "history"
 HISTORY_INDEX_PATH = HISTORY_DIR / "index.json"
-TOP_N = 30
-MAX_HISTORY_DAYS = 90
+TOP_N = 100
+MAX_HISTORY_DAYS = 60
+REQUEST_DELAY_SEC = 0.6
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -71,6 +72,15 @@ ISSUER_DOMAIN_MAP: list[tuple[str, str]] = [
     ("esunbank", "玉山投信"),
     ("schroders.com", "施羅德投信"),
     ("pgim.com", "保德信投信"),
+    ("hnitc.com.tw", "華南永昌投信"),
+    ("eastspring.com", "瀚亞投信"),
+    ("pinebridge.com", "柏瑞投信"),
+    ("blackrock.com", "貝萊德投信"),
+    ("nb.com", "路博邁投信"),
+    ("hsbc.com", "匯豐投信"),
+    ("manulife", "宏利投信"),
+    ("jsfunds.com.tw", "日盛投信"),
+    ("usitc.com.tw", "聯邦投信"),
 ]
 
 ISSUER_NAME_PREFIXES: list[tuple[str, str]] = [
@@ -99,6 +109,17 @@ ISSUER_NAME_PREFIXES: list[tuple[str, str]] = [
     ("玉山", "玉山投信"),
     ("施羅德", "施羅德投信"),
     ("保德信", "保德信投信"),
+    ("華南永昌", "華南永昌投信"),
+    ("華南", "華南永昌投信"),
+    ("瀚亞", "瀚亞投信"),
+    ("柏瑞", "柏瑞投信"),
+    ("貝萊德", "貝萊德投信"),
+    ("路博邁", "路博邁投信"),
+    ("匯豐", "匯豐投信"),
+    ("宏利", "宏利投信"),
+    ("日盛", "日盛投信"),
+    ("台壽保", "台壽保投信"),
+    ("聯邦", "聯邦投信"),
 ]
 
 
@@ -386,7 +407,9 @@ def fetch_moneydj_cash(session: requests.Session, code: str, suffix: str) -> flo
     return None
 
 
-def fetch_moneydj_holdings(session: requests.Session, code: str) -> dict[str, Any] | None:
+def fetch_moneydj_holdings(
+    session: requests.Session, code: str, prev_fund: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
     """Fetch complete daily holdings, futures (long/short), options (long/short), share/contract counts, and cash."""
     for suffix in ("TW", "TWO"):
         url = f"https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid={code}.{suffix}"
@@ -476,7 +499,17 @@ def fetch_moneydj_holdings(session: requests.Session, code: str) -> dict[str, An
         options_net = round(sum(o[2] for o in options), 2)
         other_sum = round(sum(o[2] for o in other_positions), 2)
 
-        cash_pct = fetch_moneydj_cash(session, code, suffix)
+        # Polite throttling: skip re-fetching Basic0007 cash page if already checked for the exact same holding date
+        if (
+            prev_fund
+            and as_of
+            and prev_fund.get("date") == as_of
+            and prev_fund.get("cashCheckedDate") == as_of
+        ):
+            cash_pct = prev_fund.get("cashPct")
+        else:
+            time.sleep(0.2)
+            cash_pct = fetch_moneydj_cash(session, code, suffix)
 
         return {
             "date": as_of,
@@ -494,6 +527,7 @@ def fetch_moneydj_holdings(session: requests.Session, code: str) -> dict[str, An
             "derivatives": futures,  # kept for backward compat with older snapshots
             "derivativesSum": futures_net,
             "cashPct": cash_pct,
+            "cashCheckedDate": as_of,
             "cashSource": "MoneyDJ 資產配置表" if cash_pct is not None else "",
             "source": "MoneyDJ 全部持股 / 投信每日申報",
             "url": url,
@@ -747,14 +781,14 @@ def main() -> int:
     top_etfs = select_top_domestic_etfs(aum_map, twse_meta, top_n=TOP_N)
     print(f"      Selected Top {len(top_etfs)} domestic Taiwan equity ETFs by AUM")
 
-    print("[3/5] Fetching complete daily holdings, futures, options & cash for Top 30 ETFs ...")
+    print(f"[3/5] Fetching complete daily holdings, futures, options & cash for Top {len(top_etfs)} ETFs ...")
     funds_out: dict[str, Any] = {}
     updated_count = 0
     fallback_funds: list[str] = []
 
     for item in top_etfs:
         code = item["code"]
-        holdings = fetch_moneydj_holdings(session, code)
+        holdings = fetch_moneydj_holdings(session, code, prev_fund=prev_funds.get(code))
         if holdings:
             funds_out[code] = {**item, **holdings}
             updated_count += 1
@@ -799,7 +833,7 @@ def main() -> int:
             }
             fallback_funds.append(code)
             print(f"      [MISS] {code} no holdings found")
-        time.sleep(0.15)
+        time.sleep(REQUEST_DELAY_SEC)
 
     print("[4/5] Fetching daily closing quotes (TWSE MI_INDEX/OpenAPI + TPEx) ...")
     all_quotes = fetch_quotes(session)

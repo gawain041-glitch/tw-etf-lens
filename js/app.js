@@ -9,8 +9,9 @@ import {
 } from "./analytics.js";
 
 const MAX_POSITIONS = 8;
-const INITIAL_CHOICES_LIMIT = 10;
+const INITIAL_CHOICES_LIMIT = 12;
 const INITIAL_HOLDINGS_LIMIT = 30;
+const INITIAL_UNIVERSE_LIMIT = 30;
 const STORAGE_POSITIONS_KEY = "tw_etf_lens_positions_v2";
 const STORAGE_CUSTOM_FUNDS_KEY = "tw_etf_lens_custom_funds_v2";
 
@@ -38,8 +39,10 @@ const state = {
   expandedPairs: new Set(),
   lookupQuery: "",
   lookupSort: "weight", // "weight" | "value"
+  universeSearch: "",
   universeIssuerFilter: "all",
   universeStrategyFilter: "all",
+  showAllUniverse: false,
   diffFundCode: "00406A",
   diffBaseDate: "",
   diffFilter: "changed",
@@ -344,7 +347,7 @@ function renderHeaderAndFilters() {
   const issuersCount = stats.issuerCount || getOfficialIssuers().length;
   const histDays = dates.length;
   $("coverageText").textContent =
-    `收錄官方台股 AUM 前 ${stats.totalFunds || 0} 大 ETF（${issuersCount} 家投信 · 被動 ${stats.passiveCount || 0}、主動 ${stats.activeCount || 0}）${customSuffix}，` +
+    `收錄官方台股股票型 ETF 共 ${stats.totalFunds || 0} 檔（${issuersCount} 家投信 · 被動 ${stats.passiveCount || 0}、主動 ${stats.activeCount || 0}）${customSuffix}，` +
     `已收錄完整現股與衍生品 ${stats.completeCount || 0} 檔` +
     `${histDays > 0 ? `，已歸檔 ${histDays} 日歷史快照` : ""}。每次可分析 1～${MAX_POSITIONS} 檔。`;
 
@@ -460,7 +463,7 @@ function renderPositions() {
             ${f.issuer && !f.isCustom ? `<span class="badge badge-issuer">${escapeHtml(f.issuer)}</span>` : ""}
             ${futPill}
             ${optPill}
-            ${!f.isCustom && f.aumRank && f.aumRank <= 30 ? `<span class="muted" style="font-size:0.78rem;font-weight:500;">AUM #${f.aumRank}</span>` : ""}
+            ${!f.isCustom && f.aumRank && f.aumRank <= 100 ? `<span class="muted" style="font-size:0.78rem;font-weight:500;">AUM #${f.aumRank}</span>` : ""}
           </div>
           <div class="position-name">${escapeHtml(f.name)}</div>
         </div>
@@ -970,13 +973,13 @@ function renderLookupView() {
   const resultsEl = $("lookupResults");
   const q = state.lookupQuery.trim();
   if (!q) {
-    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">輸入股票代號（如 <code>2330</code>）或點選上方熱門公司，即可同時從「持股權重」與「估計持有金額（億元）」檢視前 30 大 ETF 與各投信部位。</div></section>`;
+    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">輸入股票代號（如 <code>2330</code>）或點選上方熱門公司，即可同時從「持股權重」與「估計持有金額（億元）」檢視收錄台股 ETF 與各投信部位。</div></section>`;
     return;
   }
 
   const matches = reverseLookupStock(q, state.officialFunds, state.lookupSort);
   if (matches.length === 0) {
-    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">在官方前 30 大台股 ETF 成分股中找不到符合「${escapeHtml(q)}」的公司。</div></section>`;
+    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">在收錄台股 ETF 成分股中找不到符合「${escapeHtml(q)}」的公司。</div></section>`;
     return;
   }
 
@@ -1037,10 +1040,10 @@ function renderLookupView() {
         <div class="lookup-head">
           <h3>${escapeHtml(m.name)} <span class="muted num">${escapeHtml(m.ticker)}</span></h3>
           <span class="muted num" style="font-size:0.88rem;">
-            前 30 大共 ${m.holders.length} 檔持有 · 合計估計 <strong>${m.totalHoldingValueYi.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億</strong>${quoteSub}
+            收錄共 ${m.holders.length} 檔持有 · 合計估計 <strong>${m.totalHoldingValueYi.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億</strong>${quoteSub}
           </span>
         </div>
-        <div class="field-label" style="margin-bottom:0.4rem;">各投信合計持有金額（前 30 大 ETF 合計）</div>
+        <div class="field-label" style="margin-bottom:0.4rem;">各投信合計持有金額（收錄台股 ETF 合計）</div>
         <div class="issuer-chips-grid">${issuerPillsHtml}</div>
         <div class="scroll">
           <table>
@@ -1072,8 +1075,10 @@ function renderUniverseView() {
 
   const sampleFund = getSortedOfficialFunds()[0];
   const basisLabel = sampleFund && sampleFund.aumBasis ? sampleFund.aumBasis : "當日單位數×淨值";
+  const totalOfficialCount = Object.keys(state.officialFunds).length;
+  $("universeHeading").textContent = `AUM 前 ${totalOfficialCount} 大台股股票型 ETF（官方快照）`;
   $("issuerShareMeta").textContent =
-    `官方前 30 大合計規模 ${totalTopAum.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億元 · 共 ${issuers.length} 家投信（口徑：${basisLabel}；單日規模變動以同源前後日淨值重算）`;
+    `官方收錄 ${totalOfficialCount} 檔合計規模 ${totalTopAum.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億元 · 共 ${issuers.length} 家投信（口徑：${basisLabel}；單日規模變動以同源前後日淨值重算）`;
 
   $("resetIssuerFilterBtn").classList.toggle("hidden", state.universeIssuerFilter === "all");
 
@@ -1098,15 +1103,24 @@ function renderUniverseView() {
     })
     .join("");
 
-  // Top 30 ETF Table — strictly officialFunds!
+  // Top N ETF Table — strictly officialFunds!
   const selectedIds = new Set(state.positions.map((p) => p.id));
+  const uq = normalizeText(state.universeSearch);
   const list = getSortedOfficialFunds().filter((f) => {
     if (state.universeIssuerFilter !== "all" && (f.issuer || "") !== state.universeIssuerFilter) return false;
     if (state.universeStrategyFilter !== "all" && f.strategy !== state.universeStrategyFilter) return false;
+    if (uq && !normalizeText(`${f.code} ${f.name} ${f.issuer || ""}`).includes(uq)) return false;
     return true;
   });
 
-  $("universeBody").innerHTML = list
+  const hasFilter =
+    Boolean(uq) ||
+    state.universeIssuerFilter !== "all" ||
+    state.universeStrategyFilter !== "all";
+  const visibleList =
+    state.showAllUniverse || hasFilter ? list : list.slice(0, INITIAL_UNIVERSE_LIMIT);
+
+  $("universeBody").innerHTML = visibleList
     .map((f) => {
       const isAdded = selectedIds.has(f.code);
       const badgeClass = f.strategy === "主動式" ? "badge badge-active" : "badge";
@@ -1118,7 +1132,7 @@ function renderUniverseView() {
           ? Number((f.aumYi - prevF.aumYi).toFixed(2))
           : null;
       const rankDelta =
-        prevF && f.aumRank && f.aumRank <= 30 && prevF.aumRank ? prevF.aumRank - f.aumRank : 0;
+        prevF && f.aumRank && f.aumRank <= 200 && prevF.aumRank ? prevF.aumRank - f.aumRank : 0;
       const rankIndicator =
         rankDelta > 0
           ? ` <span class="gain" title="名次上升 ${rankDelta}">▲${rankDelta}</span>`
@@ -1174,6 +1188,17 @@ function renderUniverseView() {
       </tr>`;
     })
     .join("");
+
+  const moreWrap = $("universeMoreWrap");
+  if (moreWrap) {
+    if (!hasFilter && list.length > INITIAL_UNIVERSE_LIMIT) {
+      moreWrap.innerHTML = `<button type="button" class="btn btn-soft btn-sm" id="toggleMoreUniverseBtn">${
+        state.showAllUniverse ? `收合至前 ${INITIAL_UNIVERSE_LIMIT} 大` : `展開全部 ${list.length} 檔台股 ETF`
+      }</button>`;
+    } else {
+      moreWrap.innerHTML = "";
+    }
+  }
 
   renderDiffPanel();
 }
@@ -1669,6 +1694,18 @@ function bindEvents() {
     state.universeIssuerFilter = "all";
     $("universeIssuerFilter").value = "all";
     renderUniverseView();
+  });
+
+  $("universeSearch").addEventListener("input", (e) => {
+    state.universeSearch = e.target.value;
+    renderUniverseView();
+  });
+
+  $("universeMoreWrap").addEventListener("click", (e) => {
+    if (e.target.closest("#toggleMoreUniverseBtn")) {
+      state.showAllUniverse = !state.showAllUniverse;
+      renderUniverseView();
+    }
   });
 
   $("universeIssuerFilter").addEventListener("change", (e) => {

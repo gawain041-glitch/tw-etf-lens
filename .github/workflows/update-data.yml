@@ -45,5 +45,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/snapshot.json data/history/
           DATE_TW=$(TZ="Asia/Taipei" date +"%Y-%m-%d %H:%M")
-          git commit -m "chore(data): update Top 30 Taiwan ETF snapshot & history (${DATE_TW} TST)"
+          git commit -m "chore(data): update Top 100 Taiwan ETF snapshot & history (${DATE_TW} TST)"
           git push
