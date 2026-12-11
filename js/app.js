@@ -11,19 +11,20 @@ import {
 const MAX_POSITIONS = 8;
 const INITIAL_CHOICES_LIMIT = 10;
 const INITIAL_HOLDINGS_LIMIT = 30;
-const STORAGE_POSITIONS_KEY = "tw_etf_lens_positions_v1";
-const STORAGE_CUSTOM_FUNDS_KEY = "tw_etf_lens_custom_funds_v1";
+const STORAGE_POSITIONS_KEY = "tw_etf_lens_positions_v2";
+const STORAGE_CUSTOM_FUNDS_KEY = "tw_etf_lens_custom_funds_v2";
 
 const state = {
   view: "portfolio",
-  historyIndex: null, // { latest, dates: [...] }
-  snapshotCache: new Map(), // dateKey -> snapshot object
-  selectedDateKey: "latest", // "latest" or "YYYY-MM-DD"
+  historyIndex: null,
+  snapshotCache: new Map(),
+  selectedDateKey: "latest",
   snapshot: null,
-  prevSnapshot: null, // previous day snapshot for competitor diffs
-  customFunds: {},
-  funds: {},
-  positions: [], // [{ code, amountStr }]
+  prevSnapshot: null,
+  officialFunds: {}, // Strictly immutable official Top 30 funds (NEVER polluted by custom imports!)
+  customFunds: {},   // Isolated under keys `custom:<CODE>`
+  portfolioFunds: {}, // Merged map ONLY for Portfolio X-Ray
+  positions: [], // [{ id, amountStr }]
   searchQuery: "",
   portfolioIssuerFilter: "all",
   strategyFilter: "all",
@@ -36,6 +37,7 @@ const state = {
   expandedStocks: new Set(),
   expandedPairs: new Set(),
   lookupQuery: "",
+  lookupSort: "weight", // "weight" | "value"
   universeIssuerFilter: "all",
   universeStrategyFilter: "all",
   diffFundCode: "00406A",
@@ -68,7 +70,8 @@ function fmtSignedPct(val, digits = 2, suffix = "%") {
 
 function fmtCurrency(val) {
   if (val === null || val === undefined || !Number.isFinite(val)) return "—";
-  return Math.round(val).toLocaleString("zh-TW");
+  const sign = val < 0 ? "-" : "";
+  return `${sign}${Math.round(Math.abs(val)).toLocaleString("zh-TW")}`;
 }
 
 function fmtAum(aumYi) {
@@ -81,6 +84,14 @@ function fmtSignedAum(delta) {
   if (Math.abs(delta) < 0.005) return "0.0 億";
   const sign = delta > 0 ? "+" : "";
   return `${sign}${delta.toLocaleString("zh-TW", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} 億`;
+}
+
+function fmtUnitLots(unitChange) {
+  if (unitChange === null || unitChange === undefined || !Number.isFinite(unitChange)) return "";
+  const lots = Math.round(unitChange / 1000);
+  if (lots === 0) return "0 張";
+  const sign = lots > 0 ? "+" : "";
+  return `${sign}${lots.toLocaleString("zh-TW")} 張`;
 }
 
 function shortDate(iso) {
@@ -113,8 +124,8 @@ function showToast(message) {
   toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
 }
 
-function getSortedFundsList() {
-  return Object.values(state.funds).sort((a, b) => {
+function getSortedOfficialFunds() {
+  return Object.values(state.officialFunds).sort((a, b) => {
     const rankA = a.aumRank || 999;
     const rankB = b.aumRank || 999;
     if (rankA !== rankB) return rankA - rankB;
@@ -122,15 +133,33 @@ function getSortedFundsList() {
   });
 }
 
-function getUniqueIssuers() {
-  const { issuers } = aggregateByIssuer(state.funds);
+function getSortedPortfolioFunds() {
+  return Object.entries(state.portfolioFunds)
+    .map(([id, f]) => ({ ...f, id }))
+    .sort((a, b) => {
+      const rankA = a.isCustom ? 9999 : a.aumRank || 999;
+      const rankB = b.isCustom ? 9999 : b.aumRank || 999;
+      if (rankA !== rankB) return rankA - rankB;
+      return String(a.code).localeCompare(String(b.code));
+    });
+}
+
+function getOfficialIssuers() {
+  const { issuers } = aggregateByIssuer(state.officialFunds);
   return issuers.map((x) => x.issuer);
 }
 
 function loadCustomFunds() {
   try {
     const raw = localStorage.getItem(STORAGE_CUSTOM_FUNDS_KEY);
-    state.customFunds = raw ? JSON.parse(raw) : {};
+    const parsed = raw ? JSON.parse(raw) : {};
+    const normalized = {};
+    for (const [k, v] of Object.entries(parsed || {})) {
+      if (!v || !v.code) continue;
+      const safeId = k.startsWith("custom:") ? k : `custom:${v.code}`;
+      normalized[safeId] = { ...v, id: safeId, isCustom: true };
+    }
+    state.customFunds = normalized;
   } catch {
     state.customFunds = {};
   }
@@ -142,9 +171,15 @@ function saveCustomFunds() {
   } catch {}
 }
 
-function mergeFunds() {
-  const base = (state.snapshot && state.snapshot.funds) || {};
-  state.funds = { ...base, ...state.customFunds };
+function rebuildFundMaps() {
+  const official = {};
+  const rawOfficial = (state.snapshot && state.snapshot.funds) || {};
+  for (const [code, f] of Object.entries(rawOfficial)) {
+    official[code] = { ...f, id: code, isCustom: false };
+  }
+  state.officialFunds = official;
+  // Custom funds ALWAYS use `custom:<CODE>` keys so they can NEVER overwrite official funds!
+  state.portfolioFunds = { ...official, ...state.customFunds };
 }
 
 function savePositions() {
@@ -153,18 +188,27 @@ function savePositions() {
   } catch {}
 }
 
-function loadInitialPositions() {
+function loadInitialPositionsFromUrlOrStorage() {
   const params = new URLSearchParams(window.location.search);
+
+  const derivParam = params.get("deriv");
+  if (derivParam === "0" || derivParam === "false") {
+    state.includeDerivatives = false;
+  }
+
   const pParam = params.get("p");
   if (pParam) {
     const parsed = [];
     for (const part of pParam.split(",")) {
-      const [codeRaw, amtRaw] = part.split(":");
-      const code = (codeRaw || "").trim().toUpperCase();
-      if (!code || !state.funds[code]) continue;
-      if (parsed.some((x) => x.code === code)) continue;
+      const idx = part.lastIndexOf(":");
+      if (idx <= 0) continue;
+      const rawId = part.slice(0, idx).trim();
+      const amtRaw = part.slice(idx + 1).trim();
+      const id = rawId.startsWith("custom:") ? rawId : rawId.toUpperCase();
+      if (!id || !state.portfolioFunds[id]) continue;
+      if (parsed.some((x) => x.id === id)) continue;
       const amt = Number(amtRaw);
-      parsed.push({ code, amountStr: Number.isFinite(amt) && amt > 0 ? String(amt) : "100000" });
+      parsed.push({ id, amountStr: Number.isFinite(amt) && amt > 0 ? String(amt) : "100000" });
       if (parsed.length >= MAX_POSITIONS) break;
     }
     if (parsed.length > 0) {
@@ -176,7 +220,10 @@ function loadInitialPositions() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_POSITIONS_KEY) || "[]");
     if (Array.isArray(saved) && saved.length > 0) {
-      const valid = saved.filter((x) => x && state.funds[x.code]).slice(0, MAX_POSITIONS);
+      const valid = saved
+        .map((x) => ({ id: x.id || x.code, amountStr: x.amountStr }))
+        .filter((x) => x.id && state.portfolioFunds[x.id])
+        .slice(0, MAX_POSITIONS);
       if (valid.length > 0) {
         state.positions = valid;
         return;
@@ -184,9 +231,9 @@ function loadInitialPositions() {
     }
   } catch {}
 
-  const defaults = ["0050", "00878"].filter((c) => state.funds[c]);
+  const defaults = ["0050", "006208"].filter((c) => state.officialFunds[c]);
   if (defaults.length > 0) {
-    state.positions = defaults.map((code) => ({ code, amountStr: "100000" }));
+    state.positions = defaults.map((id) => ({ id, amountStr: "100000" }));
   }
 }
 
@@ -237,7 +284,7 @@ function findPreviousDate(currDate) {
 async function activateSnapshot(dateKey, bustCache = false) {
   state.selectedDateKey = dateKey;
   state.snapshot = await fetchSnapshotByKey(dateKey, bustCache);
-  mergeFunds();
+  rebuildFundMaps();
 
   const currDate = getEffectiveCurrentDate();
   const prevDate = findPreviousDate(currDate);
@@ -255,8 +302,8 @@ async function activateSnapshot(dateKey, bustCache = false) {
     state.diffBaseDate = "";
   }
 
-  if (!state.funds[state.diffFundCode]) {
-    const first = getSortedFundsList()[0];
+  if (!state.officialFunds[state.diffFundCode]) {
+    const first = getSortedOfficialFunds()[0];
     if (first) state.diffFundCode = first.code;
   }
 }
@@ -267,7 +314,6 @@ function renderHeaderAndFilters() {
   const snap = state.snapshot;
   if (!snap) return;
 
-  // Snapshot Date Selector in Header
   const sel = $("snapshotDateSelect");
   const dates = (state.historyIndex && state.historyIndex.dates) || [];
   const latestLabel = snap.rankingDate || snap.latestHoldingDate || "最新";
@@ -284,28 +330,25 @@ function renderHeaderAndFilters() {
     sel.innerHTML = `<option value="latest">基準日 ${escapeHtml(latestLabel)}</option>`;
   }
 
-  // Historical view banner
   const banner = $("historyModeBanner");
   if (state.selectedDateKey !== "latest") {
-    $("historyModeText").textContent = `目前正在檢視歷史快照：${state.selectedDateKey}（所有持股、規模、重疊與行情均對應當日歸檔資料）。`;
+    $("historyModeText").textContent = `目前正在檢視歷史快照：${state.selectedDateKey}（全站持股、規模、重疊、行情與分享連結均鎖定此日期）。`;
     banner.classList.remove("hidden");
   } else {
     banner.classList.add("hidden");
   }
 
-  // Coverage line
   const stats = snap.stats || {};
   const customCount = Object.keys(state.customFunds).length;
-  const customSuffix = customCount > 0 ? ` ＋ 自訂 ${customCount} 檔` : "";
-  const issuersCount = stats.issuerCount || getUniqueIssuers().length;
+  const customSuffix = customCount > 0 ? ` ＋ 本機自訂 ${customCount} 檔（隔離不影響榜單）` : "";
+  const issuersCount = stats.issuerCount || getOfficialIssuers().length;
   const histDays = dates.length;
   $("coverageText").textContent =
-    `收錄台股 AUM 前 ${stats.totalFunds || 0} 大 ETF（${issuersCount} 家投信 · 被動 ${stats.passiveCount || 0}、主動 ${stats.activeCount || 0}）${customSuffix}，` +
-    `完整股票與期貨明細 ${stats.completeCount || 0} 檔` +
+    `收錄官方台股 AUM 前 ${stats.totalFunds || 0} 大 ETF（${issuersCount} 家投信 · 被動 ${stats.passiveCount || 0}、主動 ${stats.activeCount || 0}）${customSuffix}，` +
+    `已收錄完整現股與衍生品 ${stats.completeCount || 0} 檔` +
     `${histDays > 0 ? `，已歸檔 ${histDays} 日歷史快照` : ""}。每次可分析 1～${MAX_POSITIONS} 檔。`;
 
-  // Populate issuer dropdowns
-  const issuers = getUniqueIssuers();
+  const issuers = getOfficialIssuers();
   const optionsHtml =
     `<option value="all">全部投信（${issuers.length} 家）</option>` +
     issuers.map((iss) => `<option value="${escapeHtml(iss)}">${escapeHtml(iss)}</option>`).join("");
@@ -318,20 +361,19 @@ function renderHeaderAndFilters() {
   uSel.innerHTML = optionsHtml;
   uSel.value = issuers.includes(state.universeIssuerFilter) ? state.universeIssuerFilter : "all";
 
-  // Universe meta
-  const genAt = snap.generatedAt ? snap.generatedAt.replace("T", " ").slice(0, 16) : "";
+  const sampleFund = getSortedOfficialFunds()[0];
+  const basisNote = sampleFund && sampleFund.aumBasis ? `規模口徑：${sampleFund.aumBasis}` : "";
   const quoteText = formatQuoteDateSummary(snap.quotes);
-  $("universeMeta").textContent =
-    `規模排名日 ${snap.rankingDate || "—"} · ${quoteText || "—"} · 快照產出 ${genAt}`;
+  $("universeMeta").textContent = [basisNote, quoteText].filter(Boolean).join(" · ");
 }
 
 function renderChoices() {
   const container = $("etfChoices");
   const q = normalizeText(state.searchQuery);
-  const selectedCodes = new Set(state.positions.map((p) => p.code));
+  const selectedIds = new Set(state.positions.map((p) => p.id));
   const atLimit = state.positions.length >= MAX_POSITIONS;
 
-  const matched = getSortedFundsList().filter((f) => {
+  const matched = getSortedPortfolioFunds().filter((f) => {
     if (state.strategyFilter !== "all" && f.strategy !== state.strategyFilter) return false;
     if (state.portfolioIssuerFilter !== "all" && (f.issuer || "") !== state.portfolioIssuerFilter) return false;
     if (!q) return true;
@@ -351,14 +393,22 @@ function renderChoices() {
 
   const html = visible
     .map((f) => {
-      const isAdded = selectedCodes.has(f.code);
+      const isAdded = selectedIds.has(f.id);
       const noHoldings = !(f.stocks && f.stocks.length > 0);
       const disabled = isAdded || noHoldings || atLimit;
       const suffix = isAdded ? "（已加入）" : noHoldings ? "（持股待補）" : "";
-      const aumTag = f.aumYi > 0 ? `<span class="chip-aum">${Math.round(f.aumYi).toLocaleString()}億</span>` : `<span class="chip-aum">自訂</span>`;
+      const aumTag = f.isCustom
+        ? `<span class="badge badge-custom">自訂</span>`
+        : f.aumYi > 0
+        ? `<span class="chip-aum">${Math.round(f.aumYi).toLocaleString()}億</span>`
+        : "";
+      const futSum = Number(f.futuresNetSum ?? f.derivativesSum) || 0;
+      const optSum = Number(f.optionsNetSum) || 0;
       const derivTag =
-        f.derivativesSum >= 2 ? `<span class="badge badge-deriv">期${Math.round(f.derivativesSum)}%</span>` : "";
-      return `<button type="button" class="chip" data-add-code="${escapeHtml(f.code)}" ${disabled ? "disabled" : ""}>
+        Math.abs(futSum) >= 2 || Math.abs(optSum) >= 1
+          ? `<span class="badge badge-deriv">衍生品</span>`
+          : "";
+      return `<button type="button" class="chip" data-add-id="${escapeHtml(f.id)}" ${disabled ? "disabled" : ""}>
         <span>${escapeHtml(f.code)} ${escapeHtml(f.name)}${suffix}</span>
         ${derivTag}
         ${isAdded ? "" : aumTag}
@@ -379,39 +429,46 @@ function renderChoices() {
 function renderPositions() {
   const container = $("positionsContainer");
   if (state.positions.length === 0) {
-    container.innerHTML = `<div class="empty-state">尚未加入任何 ETF。請點選上方標籤或示範組合開始透視現股與期貨曝險。</div>`;
+    container.innerHTML = `<div class="empty-state">尚未加入任何 ETF。請點選上方標籤或示範組合開始透視現股、期貨與選擇權部位。</div>`;
     return;
   }
 
   container.innerHTML = state.positions
     .map((pos) => {
-      const f = state.funds[pos.code];
+      const f = state.portfolioFunds[pos.id];
       if (!f) return "";
       const badgeClass = f.isCustom
         ? "badge badge-custom"
         : f.strategy === "主動式"
         ? "badge badge-active"
         : "badge";
-      const derivPill =
-        f.derivativesSum >= 0.5
-          ? `<span class="badge badge-deriv">期貨 ${f.derivativesSum.toFixed(1)}%</span>`
+      const futSum = Number(f.futuresNetSum ?? f.derivativesSum) || 0;
+      const optSum = Number(f.optionsNetSum) || 0;
+      const futPill =
+        Math.abs(futSum) >= 0.05
+          ? `<span class="badge badge-deriv">期貨 ${fmtSignedPct(futSum, 2)}</span>`
           : "";
-      return `<div class="position-row" data-pos-code="${escapeHtml(pos.code)}">
+      const optPill =
+        Math.abs(optSum) >= 0.05
+          ? `<span class="badge badge-option">選擇權 ${fmtSignedPct(optSum, 2)}</span>`
+          : "";
+      return `<div class="position-row" data-pos-id="${escapeHtml(pos.id)}">
         <div class="position-info">
           <div class="position-code">
             <span>${escapeHtml(f.code)}</span>
-            <span class="${badgeClass}">${escapeHtml(f.strategy)}</span>
-            ${f.issuer ? `<span class="badge badge-issuer">${escapeHtml(f.issuer)}</span>` : ""}
-            ${derivPill}
-            ${f.aumRank && f.aumRank <= 30 ? `<span class="muted" style="font-size:0.78rem;font-weight:500;">AUM #${f.aumRank}</span>` : ""}
+            <span class="${badgeClass}">${escapeHtml(f.isCustom ? "自訂籃子" : f.strategy)}</span>
+            ${f.issuer && !f.isCustom ? `<span class="badge badge-issuer">${escapeHtml(f.issuer)}</span>` : ""}
+            ${futPill}
+            ${optPill}
+            ${!f.isCustom && f.aumRank && f.aumRank <= 30 ? `<span class="muted" style="font-size:0.78rem;font-weight:500;">AUM #${f.aumRank}</span>` : ""}
           </div>
           <div class="position-name">${escapeHtml(f.name)}</div>
         </div>
         <div class="position-controls">
           <div class="amount-wrap">
-            <label for="amt-${escapeHtml(pos.code)}">市值（NT$）</label>
+            <label for="amt-${escapeHtml(pos.id)}">市值（NT$）</label>
             <input
-              id="amt-${escapeHtml(pos.code)}"
+              id="amt-${escapeHtml(pos.id)}"
               class="amount-input"
               type="number"
               inputmode="decimal"
@@ -419,11 +476,11 @@ function renderPositions() {
               step="any"
               placeholder="輸入金額"
               value="${escapeHtml(pos.amountStr)}"
-              data-amount-code="${escapeHtml(pos.code)}"
+              data-amount-id="${escapeHtml(pos.id)}"
             >
           </div>
-          <button type="button" class="btn btn-sm" data-quick-add="${escapeHtml(pos.code)}" title="增加 10 萬">+10萬</button>
-          <button type="button" class="btn btn-sm" data-remove-code="${escapeHtml(pos.code)}">刪除</button>
+          <button type="button" class="btn btn-sm" data-quick-add="${escapeHtml(pos.id)}" title="增加 10 萬">+10萬</button>
+          <button type="button" class="btn btn-sm" data-remove-id="${escapeHtml(pos.id)}">刪除</button>
         </div>
       </div>`;
     })
@@ -443,7 +500,7 @@ function renderAnalysis() {
   }
 
   const parsedPositions = state.positions.map((p) => ({
-    code: p.code,
+    id: p.id,
     amount: Number(p.amountStr),
   }));
   const hasInvalid = parsedPositions.some((p) => !Number.isFinite(p.amount) || p.amount <= 0);
@@ -460,7 +517,7 @@ function renderAnalysis() {
   hint.classList.add("hidden");
   const analysis = analyzePortfolio(
     parsedPositions,
-    state.funds,
+    state.portfolioFunds,
     state.snapshot ? state.snapshot.quotes : null,
     { includeDerivatives: state.includeDerivatives }
   );
@@ -474,38 +531,54 @@ function renderAnalysis() {
 
   resultsEl.classList.remove("hidden");
 
-  // 1. Summary KPI cards
-  const derivNote =
-    analysis.totalDerivativesWeight > 0
-      ? ` ＋ ${analysis.derivativeHoldings.length} 項期貨部位`
-      : "";
+  // 1. Summary KPI cards (Transparently labeled 已收錄部位, separating stocks, futures, options & disclosed cash)
+  const derivCount = analysis.derivativeHoldings.length;
   $("summaryTotalText").textContent =
-    `組合總市值 NT$${fmtCurrency(analysis.totalAmount)} · 共 ${analysis.stockHoldings.length} 家公司${derivNote}`;
+    `組合總市值 NT$${fmtCurrency(analysis.totalAmount)} · 已收錄現股 ${analysis.stockHoldings.length} 家` +
+    `${derivCount > 0 ? ` ＋ 衍生品 ${derivCount} 項` : ""}`;
 
   const top1Text = analysis.top1 ? fmtPct(analysis.top1.weight) : "—";
-  const top1Label = analysis.top1 && analysis.top1.isDerivative ? "最大單一曝險（期貨）" : "最大單一曝險";
+  const top1Label =
+    analysis.top1 && analysis.top1.assetType === "future"
+      ? "最大單一已收錄部位（期貨）"
+      : analysis.top1 && analysis.top1.assetType === "option"
+      ? "最大單一已收錄部位（選擇權）"
+      : "最大單一公司曝險";
   const top1Sub = analysis.top1
     ? `${analysis.top1.name} (${analysis.top1.ticker}) · NT$${fmtCurrency(analysis.top1.value)}`
     : "—";
 
-  const exposureBreakdownText =
-    analysis.totalDerivativesWeight > 0
-      ? `總市場曝險 ${fmtPct(analysis.totalGrossExposure)}（現股 ${fmtPct(analysis.totalEquityWeight)} ＋ 期貨 ${fmtPct(analysis.totalDerivativesWeight)}）`
-      : `現股部位合計 ${fmtPct(analysis.totalEquityWeight)}`;
+  const cashPart =
+    analysis.totalDisclosedCashWeight !== null
+      ? ` · 公告現金 ${fmtPct(analysis.totalDisclosedCashWeight)}`
+      : " · 現金部分未揭露";
+  const partsSummary = [
+    `現股 ${fmtPct(analysis.totalEquityWeight)}`,
+    Math.abs(analysis.totalFuturesNet) >= 0.005 ? `期貨 ${fmtSignedPct(analysis.totalFuturesNet)}` : "",
+    Math.abs(analysis.totalOptionsNet) >= 0.005 ? `選擇權 ${fmtSignedPct(analysis.totalOptionsNet)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const hasDerivs =
+    Math.abs(analysis.totalFuturesNet) >= 0.005 || Math.abs(analysis.totalOptionsNet) >= 0.005;
+
+  const derivCardHtml = hasDerivs
+    ? `<div class="stat-card stat-card-deriv">
+        <div class="stat-label">已收錄衍生品（期貨／選擇權）</div>
+        <div class="stat-value num">期 ${escapeHtml(fmtSignedPct(analysis.totalFuturesNet))}</div>
+        <div class="stat-note">${
+          Math.abs(analysis.totalOptionsNet) >= 0.005
+            ? `選擇權 ${fmtSignedPct(analysis.totalOptionsNet)} · 已收錄淨曝險 ${fmtPct(analysis.totalRecordedNet)}`
+            : `約 NT$${fmtCurrency(analysis.totalFuturesValue)} · ${analysis.futuresHoldings.length} 項期貨合約`
+        }</div>
+      </div>`
+    : "";
 
   const sharedSub =
     analysis.positions.length >= 2
       ? `至少兩檔同時持有（現股共 ${analysis.stockHoldings.length} 家）`
-      : "加入兩檔以上 ETF 即可檢視重疊";
-
-  const derivCardHtml =
-    analysis.totalDerivativesWeight > 0
-      ? `<div class="stat-card stat-card-deriv">
-          <div class="stat-label">期貨／衍生性曝險</div>
-          <div class="stat-value num">${escapeHtml(fmtPct(analysis.totalDerivativesWeight))}</div>
-          <div class="stat-note">約 NT$${fmtCurrency(analysis.totalDerivativesValue)} · ${analysis.derivativeHoldings.length} 項合約</div>
-        </div>`
-      : "";
+      : "加入兩檔以上 ETF 即可檢視現股重疊";
 
   $("summaryStats").innerHTML = `
     <div class="stat-card">
@@ -514,9 +587,9 @@ function renderAnalysis() {
       <div class="stat-note">${escapeHtml(top1Sub)}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">前五大合計曝險</div>
+      <div class="stat-label">前五大公司合計曝險</div>
       <div class="stat-value num">${escapeHtml(fmtPct(analysis.top5Weight))}</div>
-      <div class="stat-note">${escapeHtml(exposureBreakdownText)}</div>
+      <div class="stat-note">已收錄：${escapeHtml(partsSummary + cashPart)}</div>
     </div>
     ${derivCardHtml}
     <div class="stat-card">
@@ -537,19 +610,19 @@ function renderAnalysis() {
   if (analysis.hasDifferentDates) {
     notices.push({
       warn: false,
-      text: `各檔 ETF 持股基準日不同（${analysis.holdingDates[0]} ～ ${analysis.holdingDates[analysis.holdingDates.length - 1]}），因各投信公告時間略有差異，試算以該快照最新明細為準。`,
+      text: `各檔 ETF 持股基準日不同（${analysis.holdingDates[0]} ～ ${analysis.holdingDates[analysis.holdingDates.length - 1]}），因各投信公告時間略有差異，試算以各自最新已揭露明細為準。`,
     });
   }
-  if (analysis.totalGrossExposure > 100.5) {
+  if (Math.abs(analysis.totalOptionsNet) >= 0.05) {
     notices.push({
       warn: false,
-      text: `所選組合因持有期貨多單，現股（${fmtPct(analysis.totalEquityWeight)}）＋期貨（${fmtPct(analysis.totalDerivativesWeight)}）合計總曝險達 ${fmtPct(analysis.totalGrossExposure)}（高於 100%）。`,
+      text: `組合含選擇權部位（淨權重 ${fmtSignedPct(analysis.totalOptionsNet)}，如賣出買權掩護性策略以負權重表示），期貨、選擇權與現股已分列於下方明細；實際保證金與現金配置請以投信公告為準。`,
     });
   }
   if (analysis.hasIncomplete) {
     notices.push({
       warn: false,
-      text: "部分自訂 ETF 為不完整持股，個股曝險與排名僅供估算。",
+      text: "部分自訂籃子為不完整持股，個股曝險與排名僅供估算。",
     });
   }
 
@@ -557,45 +630,68 @@ function renderAnalysis() {
     .map((n) => `<div class="notice ${n.warn ? "notice-warn" : ""}">${escapeHtml(n.text)}</div>`)
     .join("");
 
-  // 2. Top 10 horizontal exposure bar chart
+  // 2. Top 10 horizontal exposure bar chart (using |weight| so negative options show clearly!)
   const top10 = analysis.holdings.slice(0, 10);
-  const maxW = top10.length > 0 ? Math.max(top10[0].weight, 1) : 1;
-  const chartScope = state.includeDerivatives && analysis.totalDerivativesWeight > 0 ? "（含期貨曝險）" : "（僅現股）";
+  const maxAbsW = top10.length > 0 ? Math.max(...top10.map((h) => Math.abs(h.weight)), 1) : 1;
+  const chartScope =
+    state.includeDerivatives && hasDerivs ? "（已收錄現股＋期貨＋選擇權）" : "（僅現股）";
+  const legendBadges =
+    state.includeDerivatives && hasDerivs
+      ? `<span style="display:inline-flex; gap:0.35rem; font-size:0.78rem; font-weight:500;">
+          <span class="badge badge-deriv">琥珀色＝期貨</span>
+          ${Math.abs(analysis.totalOptionsNet) >= 0.005 ? `<span class="badge badge-option">紫色＝選擇權(空單負值)</span>` : ""}
+        </span>`
+      : "";
+
   $("topBarsChart").innerHTML =
     `<div class="bar-chart-title">
-      <span>前 ${top10.length} 大標的實際曝險佔比 ${chartScope}</span>
-      ${
-        state.includeDerivatives && analysis.totalDerivativesWeight > 0
-          ? `<span style="font-size:0.78rem; font-weight:500;"><span class="badge badge-deriv">琥珀色＝期貨部位</span></span>`
-          : ""
-      }
+      <span>前 ${top10.length} 大已收錄部位佔比 ${chartScope}</span>
+      ${legendBadges}
     </div>` +
     top10
       .map((h) => {
-        const pctWidth = Math.max(2, (h.weight / maxW) * 100);
-        const fillCls = h.isDerivative ? "bar-fill bar-fill-deriv" : "bar-fill";
-        const tag = h.isDerivative ? `<span class="badge badge-deriv" style="margin-right:0.25rem;">期貨</span>` : "";
+        const pctWidth = Math.max(2, (Math.abs(h.weight) / maxAbsW) * 100);
+        const fillCls =
+          h.assetType === "option"
+            ? "bar-fill bar-fill-option"
+            : h.assetType === "future"
+            ? "bar-fill bar-fill-deriv"
+            : "bar-fill";
+        const tag =
+          h.assetType === "option"
+            ? `<span class="badge badge-option" style="margin-right:0.25rem;">選擇權</span>`
+            : h.assetType === "future"
+            ? `<span class="badge badge-deriv" style="margin-right:0.25rem;">期貨</span>`
+            : "";
+        const valText = h.weight < 0 ? fmtSignedPct(h.weight) : fmtPct(h.weight);
         return `<div class="bar-row">
-          <div class="bar-label" title="${escapeHtml(h.name)} (${escapeHtml(h.ticker)})">${tag}${escapeHtml(h.name)} <span class="muted">${escapeHtml(h.ticker)}</span></div>
+          <div class="bar-label" title="${escapeHtml(h.name)} (${escapeHtml(h.ticker)})">${tag}${escapeHtml(h.name)}</div>
           <div class="bar-track"><div class="${fillCls}" style="width:${pctWidth.toFixed(1)}%"></div></div>
-          <div class="bar-val num">${fmtPct(h.weight)}</div>
+          <div class="bar-val num">${valText}</div>
         </div>`;
       })
       .join("");
 
-  // 3. Holdings table header metadata (explicit per-market quote dates!)
+  // 3. Holdings table header metadata: explicitly name largest excluded return holdings & reason!
   const quoteSummary = formatQuoteDateSummary(state.snapshot ? state.snapshot.quotes : null);
+  let excludedNote = "";
+  if (analysis.excludedHoldings.length > 0) {
+    const topExcl = analysis.excludedHoldings
+      .slice(0, 2)
+      .map((x) => `${x.name} ${x.weight.toFixed(2)}% 因${x.reason}未計`)
+      .join("、");
+    excludedNote = `（${topExcl}）`;
+  }
   const impactHtml =
     analysis.totalReturnImpact !== null
       ? `單日現股價格貢獻估算 <span class="${signClass(analysis.totalReturnImpact)}">${fmtSignedPct(
           analysis.totalReturnImpact,
           2,
           " 個百分點"
-        )}</span> · 涵蓋組合市值 ${fmtPct(analysis.quotedWeightSum)}`
+        )}</span> · 已計入 ${fmtPct(analysis.quotedWeightSum)}${escapeHtml(excludedNote)}`
       : "暫無現股收盤漲跌資料";
   $("holdingsMeta").innerHTML = `${impactHtml}${quoteSummary ? ` · ${escapeHtml(quoteSummary)}` : ""}`;
 
-  // Sync derivative toggle pills
   document.querySelectorAll("[data-deriv-mode]").forEach((btn) => {
     const wantInclude = btn.dataset.derivMode === "include";
     btn.classList.toggle("is-active", wantInclude === state.includeDerivatives);
@@ -610,15 +706,18 @@ function renderHoldingsTable(analysis) {
   const filterQ = normalizeText(state.holdingFilter);
   let rows = analysis.holdings.filter((h) => {
     if (!filterQ) return true;
-    const typeLabel = h.isDerivative ? "期貨 衍生性" : "現股";
+    const typeLabel = h.assetType === "option" ? "選擇權 買權 賣權 衍生品" : h.assetType === "future" ? "期貨 衍生品" : "現股";
     return normalizeText(`${h.ticker} ${h.name} ${typeLabel}`).includes(filterQ);
   });
 
   const dir = state.sortDir === "asc" ? 1 : -1;
   rows.sort((a, b) => {
+    if (state.sortKey === "weight") {
+      return (Math.abs(a.weight) - Math.abs(b.weight)) * dir;
+    }
     const va = a[state.sortKey];
     const vb = b[state.sortKey];
-    if (va === null && vb === null) return b.weight - a.weight;
+    if (va === null && vb === null) return Math.abs(b.weight) - Math.abs(a.weight);
     if (va === null) return 1;
     if (vb === null) return -1;
     return (va - vb) * dir;
@@ -636,12 +735,9 @@ function renderHoldingsTable(analysis) {
     }
   });
 
-  const visible =
-    state.showAllHoldings || filterQ
-      ? rows
-      : rows.slice(0, INITIAL_HOLDINGS_LIMIT);
-
+  const visible = state.showAllHoldings || filterQ ? rows : rows.slice(0, INITIAL_HOLDINGS_LIMIT);
   const tbody = $("holdingsBody");
+
   if (visible.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty-state">找不到符合「${escapeHtml(state.holdingFilter)}」的標的。</td></tr>`;
     $("holdingsMoreWrap").innerHTML = "";
@@ -650,11 +746,13 @@ function renderHoldingsTable(analysis) {
 
   tbody.innerHTML = visible
     .map((h) => {
-      const rowKey = `${h.isDerivative ? "D" : "S"}:${h.ticker}`;
-      const isExpanded = state.expandedStocks.has(rowKey);
+      const isExpanded = state.expandedStocks.has(h.key);
       const contribLines = h.breakdown
-        .filter((b) => b.fundWeight > 0)
-        .map((b) => `<span>${escapeHtml(b.code)} ${b.portfolioWeight.toFixed(2)}%</span>`)
+        .filter((b) => Math.abs(b.fundWeight) > 0)
+        .map((b) => {
+          const wText = b.portfolioWeight < 0 ? fmtSignedPct(b.portfolioWeight) : `${b.portfolioWeight.toFixed(2)}%`;
+          return `<span>${escapeHtml(b.code)} ${wText}</span>`;
+        })
         .join("");
 
       const marketLabel = h.market === "TWSE" ? "上市" : h.market === "TPEx" ? "上櫃" : "";
@@ -664,48 +762,55 @@ function renderHoldingsTable(analysis) {
           : "";
 
       const retCell = h.isDerivative
-        ? `<span class="muted">—</span><span class="ticker-sub">期貨合約</span>`
+        ? `<span class="muted">—</span><span class="ticker-sub">${escapeHtml(h.excludeReason)}</span>`
         : h.returnPct !== null
         ? `<span class="${signClass(h.returnPct)}">${fmtSignedPct(h.returnPct)}</span>${mktTag}`
-        : h.price
-        ? `<span class="muted">除權息／無比價</span>${mktTag}`
-        : `<span class="muted">—</span>`;
+        : `<span class="muted">${escapeHtml(h.excludeReason || "無比價")}</span>${mktTag}`;
 
       let detailRow = "";
       if (isExpanded) {
+        const unitLabel = h.isDerivative ? "口" : "股";
         const cards = h.breakdown
           .map((b) => {
-            if (b.fundWeight > 0) {
+            if (Math.abs(b.fundWeight) > 0) {
+              const qtyText =
+                b.qty !== null && Number.isFinite(b.qty)
+                  ? ` · 持有 ${b.qty.toLocaleString("zh-TW")} ${unitLabel}`
+                  : "";
               return `<div class="detail-card">
                 <strong>${escapeHtml(b.code)} ${escapeHtml(b.name)}</strong>
-                <div>基金內權重：<span class="num">${fmtPct(b.fundWeight)}</span></div>
-                <div>對組合貢獻：<span class="num">${fmtPct(b.portfolioWeight)}</span>（NT$${fmtCurrency(b.value)}）</div>
+                <div>基金內權重：<span class="num">${b.fundWeight < 0 ? fmtSignedPct(b.fundWeight) : fmtPct(b.fundWeight)}</span>${escapeHtml(qtyText)}</div>
+                <div>對組合貢獻：<span class="num">${b.portfolioWeight < 0 ? fmtSignedPct(b.portfolioWeight) : fmtPct(b.portfolioWeight)}</span>（NT$${fmtCurrency(b.value)}）</div>
               </div>`;
             }
             return `<div class="detail-card muted">
               <strong>${escapeHtml(b.code)} ${escapeHtml(b.name)}</strong>
-              <div>${b.complete ? (h.isDerivative ? "當日無此期貨部位" : "當日無此股票") : "未列於已匯入明細"}</div>
+              <div>${b.complete ? (h.isDerivative ? "當日無此衍生品部位" : "當日無此股票") : "未列於已匯入明細"}</div>
             </div>`;
           })
           .join("");
         detailRow = `<tr class="detail-row"><td colspan="6"><div class="detail-grid">${cards}</div></td></tr>`;
       }
 
-      const badgeHtml = h.isDerivative
-        ? `<span class="badge badge-deriv" style="margin-right:0.35rem;">期貨</span>`
-        : "";
+      const badgeHtml =
+        h.assetType === "option"
+          ? `<span class="badge badge-option" style="margin-right:0.35rem;">選擇權</span>`
+          : h.assetType === "future"
+          ? `<span class="badge badge-deriv" style="margin-right:0.35rem;">期貨</span>`
+          : "";
+      const cleanTicker = h.ticker.replace(/^(FUT|OPT|OTH):/, "");
       const subText = h.isDerivative
-        ? `${h.ticker} · 衍生性商品曝險`
+        ? `${cleanTicker === h.name ? "台灣期貨交易所" : cleanTicker} · ${h.weight < 0 ? "空方部位" : "多方部位"}`
         : `${h.ticker}${marketLabel ? ` (${marketLabel})` : ""}${h.price ? ` · 收盤 ${h.price}` : ""}`;
 
       return `<tr>
         <td>
-          ${badgeHtml}<button type="button" class="row-btn" data-toggle-stock="${escapeHtml(rowKey)}" aria-expanded="${isExpanded}">
+          ${badgeHtml}<button type="button" class="row-btn" data-toggle-stock="${escapeHtml(h.key)}" aria-expanded="${isExpanded}">
             ${escapeHtml(h.name)}
           </button>
           <span class="ticker-sub num">${escapeHtml(subText)}</span>
         </td>
-        <td class="num"><strong>${fmtPct(h.weight)}</strong></td>
+        <td class="num"><strong>${h.weight < 0 ? fmtSignedPct(h.weight) : fmtPct(h.weight)}</strong></td>
         <td class="num">${fmtCurrency(h.value)}</td>
         <td class="num">${retCell}</td>
         <td class="num ${signClass(h.impact)}">${h.isDerivative ? "—" : fmtSignedPct(h.impact, 2, " pp")}</td>
@@ -735,8 +840,8 @@ function renderOverlapTable(analysis) {
     .map((p) => {
       const isExpanded = state.expandedPairs.has(p.id);
       const dateNote = p.sameDate
-        ? `基準日 ${p.dateA}`
-        : `基準日 ${p.dateA || "—"} / ${p.dateB || "—"}`;
+        ? `持股基準日 ${p.dateA}`
+        : `持股基準日 ${p.dateA || "—"} / ${p.dateB || "—"}`;
       const barWidth = Math.min(100, Math.max(0, p.overlapWeight));
 
       let detailRow = "";
@@ -795,22 +900,26 @@ function renderOverlapTable(analysis) {
 }
 
 function renderSources() {
-  const selectedCodes = state.positions.map((p) => p.code).filter((c) => state.funds[c]);
-  const listCodes =
-    selectedCodes.length > 0
-      ? selectedCodes
-      : ["0050", "00878", "00406A"].filter((c) => state.funds[c]);
+  const selectedIds = state.positions.map((p) => p.id).filter((id) => state.portfolioFunds[id]);
+  const listIds =
+    selectedIds.length > 0
+      ? selectedIds
+      : ["0050", "006208", "00406A"].filter((c) => state.officialFunds[c]);
 
   $("sourcesSub").textContent =
-    selectedCodes.length > 0
-      ? `顯示目前已選 ${selectedCodes.length} 檔 ETF 的投信、持股基準日與現股／期貨組成。`
-      : "尚未選擇 ETF，以下先以代表標的（0050、00878、00406A）為例。";
+    selectedIds.length > 0
+      ? `顯示目前已選 ${selectedIds.length} 檔 ETF 的投信、持股基準日、規模口徑與已收錄部位組成。`
+      : "尚未選擇 ETF，以下先以代表標的（0050、006208、00406A）為例。";
 
-  $("sourcesGrid").innerHTML = listCodes
-    .map((code) => {
-      const f = state.funds[code];
-      const derivText = f.derivativesSum > 0 ? `${f.derivativesSum.toFixed(2)}%` : "0%";
-      const grossText = ((Number(f.stockWeightSum) || 0) + (Number(f.derivativesSum) || 0)).toFixed(2);
+  $("sourcesGrid").innerHTML = listIds
+    .map((id) => {
+      const f = state.portfolioFunds[id];
+      const futSum = Number(f.futuresNetSum ?? f.derivativesSum) || 0;
+      const optSum = Number(f.optionsNetSum) || 0;
+      const cashText =
+        f.cashPct !== null && f.cashPct !== undefined && Number.isFinite(Number(f.cashPct))
+          ? `${Number(f.cashPct).toFixed(2)}%（公告）`
+          : "未揭露";
       const links = [
         f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener">全部持股明細 ↗</a>` : "",
         f.issuerUrl ? `<a href="${escapeHtml(f.issuerUrl)}" target="_blank" rel="noopener">投信官網專區 ↗</a>` : "",
@@ -823,16 +932,16 @@ function renderSources() {
           <span>${escapeHtml(f.code)} ${escapeHtml(f.name)}</span>
           <span style="display:flex; gap:0.3rem; flex-wrap:wrap;">
             ${f.issuer ? `<span class="badge badge-issuer">${escapeHtml(f.issuer)}</span>` : ""}
-            <span class="badge ${f.strategy === "主動式" ? "badge-active" : ""}">${escapeHtml(f.strategy)}</span>
+            <span class="badge ${f.isCustom ? "badge-custom" : f.strategy === "主動式" ? "badge-active" : ""}">${escapeHtml(f.isCustom ? "自訂籃子" : f.strategy)}</span>
           </span>
         </h3>
         <div class="source-meta num">
-          <span>規模：${escapeHtml(fmtAum(f.aumYi))}</span>
-          <span>基準日：${escapeHtml(f.date || "—")}</span>
+          <span>規模：${escapeHtml(fmtAum(f.aumYi))}${f.aumBasis ? `（${escapeHtml(f.aumBasis)}）` : ""}</span>
+          <span>持股基準日：${escapeHtml(f.date || "—")}</span>
           <span>現股：${(f.stocks || []).length} 檔（${fmtPct(f.stockWeightSum)}）</span>
-          <span>期貨：${derivText}</span>
-          <span>總曝險：${grossText}%</span>
-          <span>現金／其他：${fmtPct(f.cashOrOther)}</span>
+          <span>期貨多空：${Math.abs(futSum) > 0 ? fmtSignedPct(futSum) : "0%"}</span>
+          <span>選擇權：${Math.abs(optSum) > 0 ? fmtSignedPct(optSum) : "0%"}</span>
+          <span>公告現金：${escapeHtml(cashText)}</span>
         </div>
         <div>${links || `<span class="muted">${escapeHtml(f.source || "")}</span>`}</div>
       </div>`;
@@ -843,30 +952,35 @@ function renderSources() {
 /* ==================== VIEW 2: REVERSE LOOKUP ==================== */
 
 function renderLookupView() {
-  const popular = getPopularStocks(state.funds, 12);
+  // Always strictly query officialFunds (never custom imports)
+  const popular = getPopularStocks(state.officialFunds, 12);
   $("popularStockChips").innerHTML = popular
     .map(
       (s) => `<button type="button" class="chip" data-lookup-stock="${escapeHtml(s.ticker)}">
         <span>${escapeHtml(s.ticker)} ${escapeHtml(s.name)}</span>
-        <span class="chip-aum">${s.etfCount}檔持有</span>
+        <span class="chip-aum">${s.etfCount}檔</span>
       </button>`
     )
     .join("");
 
+  document.querySelectorAll("[data-lookup-sort]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.lookupSort === state.lookupSort);
+  });
+
   const resultsEl = $("lookupResults");
   const q = state.lookupQuery.trim();
   if (!q) {
-    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">輸入股票代號（如 <code>2330</code>）或點選上方熱門公司，即可反查前 30 大台股 ETF 與投信誰買最多。</div></section>`;
+    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">輸入股票代號（如 <code>2330</code>）或點選上方熱門公司，即可同時從「持股權重」與「估計持有金額（億元）」檢視前 30 大 ETF 與各投信部位。</div></section>`;
     return;
   }
 
-  const matches = reverseLookupStock(q, state.funds);
+  const matches = reverseLookupStock(q, state.officialFunds, state.lookupSort);
   if (matches.length === 0) {
-    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">在前 30 大台股 ETF 成分股中找不到符合「${escapeHtml(q)}」的公司。</div></section>`;
+    resultsEl.innerHTML = `<section class="panel"><div class="empty-state">在官方前 30 大台股 ETF 成分股中找不到符合「${escapeHtml(q)}」的公司。</div></section>`;
     return;
   }
 
-  const selectedCodes = new Set(state.positions.map((p) => p.code));
+  const selectedIds = new Set(state.positions.map((p) => p.id));
   const quotes = state.snapshot?.quotes || {};
 
   resultsEl.innerHTML = matches
@@ -877,18 +991,30 @@ function renderLookupView() {
         : null;
       const price = quotes.prices?.[m.ticker];
       const mkt = quotes.markets?.[m.ticker];
+      const exclReason = quotes.excludedReasons?.[m.ticker];
       const mktDate = mkt === "TWSE" ? quotes.twseDate : mkt === "TPEx" ? quotes.tpexDate : quotes.date;
       const mktLabel = mkt === "TWSE" ? "上市" : mkt === "TPEx" ? "上櫃" : "";
 
+      const issuerPillsHtml = m.issuerBreakdown
+        .map(
+          (g) => `<div class="issuer-stat-pill num">
+            <strong>${escapeHtml(g.issuer)}</strong>
+            <span>${g.totalValueYi.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億</span>
+            <span class="muted">(${g.sharePct.toFixed(1)}% · ${g.fundCount}檔)</span>
+          </div>`
+        )
+        .join("");
+
       const rows = m.holders
         .map((h) => {
-          const isAdded = selectedCodes.has(h.code);
+          const isAdded = selectedIds.has(h.code);
           return `<tr>
             <td><strong>${escapeHtml(h.code)}</strong> ${escapeHtml(h.fundName)}</td>
-            <td><span class="badge badge-issuer">${escapeHtml(h.issuer || "—")}</span></td>
+            <td><span class="badge badge-issuer">${escapeHtml(h.issuer)}</span></td>
             <td><span class="badge ${h.strategy === "主動式" ? "badge-active" : ""}">${escapeHtml(h.strategy)}</span></td>
             <td class="num">${escapeHtml(fmtAum(h.aumYi))}</td>
-            <td class="num"><strong>${fmtPct(h.weight)}</strong></td>
+            <td class="num">${state.lookupSort === "weight" ? `<strong>${fmtPct(h.weight)}</strong>` : fmtPct(h.weight)}</td>
+            <td class="num">${state.lookupSort === "value" ? `<strong>${h.holdingValueYi.toLocaleString("zh-TW", { maximumFractionDigits: 2 })} 億</strong>` : `${h.holdingValueYi.toLocaleString("zh-TW", { maximumFractionDigits: 2 })} 億`}</td>
             <td class="muted num">${escapeHtml(h.date || "—")}</td>
             <td class="num">
               <button type="button" class="btn btn-soft btn-sm" data-add-and-jump="${escapeHtml(h.code)}" ${isAdded ? "disabled" : ""}>
@@ -901,15 +1027,21 @@ function renderLookupView() {
 
       const quoteSub = price
         ? ` · ${mktLabel ? `${mktLabel} ` : ""}收盤 ${price}${
-            ret !== null ? ` (<span class="${signClass(ret)}">${fmtSignedPct(ret)}</span>)` : " (除權息／無比價)"
+            ret !== null
+              ? ` (<span class="${signClass(ret)}">${fmtSignedPct(ret)}</span>)`
+              : ` (${escapeHtml(exclReason || "無比價")})`
           }${mktDate ? ` · ${mktDate}` : ""}`
         : "";
 
       return `<section class="panel">
         <div class="lookup-head">
           <h3>${escapeHtml(m.name)} <span class="muted num">${escapeHtml(m.ticker)}</span></h3>
-          <span class="muted num" style="font-size:0.88rem;">共 ${m.holders.length} 檔 ETF 持有${quoteSub}</span>
+          <span class="muted num" style="font-size:0.88rem;">
+            前 30 大共 ${m.holders.length} 檔持有 · 合計估計 <strong>${m.totalHoldingValueYi.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億</strong>${quoteSub}
+          </span>
         </div>
+        <div class="field-label" style="margin-bottom:0.4rem;">各投信合計持有金額（前 30 大 ETF 合計）</div>
+        <div class="issuer-chips-grid">${issuerPillsHtml}</div>
         <div class="scroll">
           <table>
             <thead>
@@ -917,9 +1049,10 @@ function renderLookupView() {
                 <th>ETF</th>
                 <th>投信</th>
                 <th>類型</th>
-                <th class="num">規模</th>
+                <th class="num">基金規模</th>
                 <th class="num">持股權重</th>
-                <th>基準日</th>
+                <th class="num">估計持有金額</th>
+                <th>持股日</th>
                 <th class="num">操作</th>
               </tr>
             </thead>
@@ -931,19 +1064,16 @@ function renderLookupView() {
     .join("");
 }
 
-/* ==================== VIEW 3: COMPETITOR OBSERVATORY ==================== */
+/* ==================== VIEW 3: COMPETITOR OBSERVATORY (STRICTLY OFFICIAL!) ==================== */
 
 function renderUniverseView() {
-  const prevFunds = state.prevSnapshot ? state.prevSnapshot.funds : null;
-  const prevDateLabel = state.prevSnapshot
-    ? state.prevSnapshot.rankingDate || state.prevSnapshot.latestHoldingDate || ""
-    : "";
+  const prevOfficial = state.prevSnapshot ? state.prevSnapshot.funds : null;
+  const { totalTopAum, issuers } = aggregateByIssuer(state.officialFunds, prevOfficial);
 
-  // 1. Issuer Market Share Summary
-  const { totalTopAum, issuers } = aggregateByIssuer(state.funds, prevFunds);
+  const sampleFund = getSortedOfficialFunds()[0];
+  const basisLabel = sampleFund && sampleFund.aumBasis ? sampleFund.aumBasis : "當日單位數×淨值";
   $("issuerShareMeta").textContent =
-    `前 30 大合計規模 ${totalTopAum.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億元 · 共 ${issuers.length} 家投信入榜` +
-    `${prevDateLabel ? `（規模增減比較基準：${prevDateLabel}）` : ""}`;
+    `官方前 30 大合計規模 ${totalTopAum.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億元 · 共 ${issuers.length} 家投信（口徑：${basisLabel}；單日規模變動以同源前後日淨值重算）`;
 
   $("resetIssuerFilterBtn").classList.toggle("hidden", state.universeIssuerFilter === "all");
 
@@ -956,6 +1086,7 @@ function renderUniverseView() {
         <td class="num">${row.fundCount} 檔 <span class="muted">(${row.passiveCount}被 / ${row.activeCount}主)</span></td>
         <td class="num"><strong>${row.totalAumYi.toLocaleString("zh-TW", { maximumFractionDigits: 1 })}</strong></td>
         <td class="num ${signClass(row.aumDeltaYi)}">${fmtSignedAum(row.aumDeltaYi)}</td>
+        <td class="num ${signClass(row.netFlowYi)}">${fmtSignedAum(row.netFlowYi)}</td>
         <td class="num">
           <div class="overlap-cell">
             <span class="mini-bar"><span style="width:${barW.toFixed(1)}%"></span></span>
@@ -967,9 +1098,9 @@ function renderUniverseView() {
     })
     .join("");
 
-  // 2. Top 30 ETF Table
-  const selectedCodes = new Set(state.positions.map((p) => p.code));
-  const list = getSortedFundsList().filter((f) => {
+  // Top 30 ETF Table — strictly officialFunds!
+  const selectedIds = new Set(state.positions.map((p) => p.id));
+  const list = getSortedOfficialFunds().filter((f) => {
     if (state.universeIssuerFilter !== "all" && (f.issuer || "") !== state.universeIssuerFilter) return false;
     if (state.universeStrategyFilter !== "all" && f.strategy !== state.universeStrategyFilter) return false;
     return true;
@@ -977,14 +1108,15 @@ function renderUniverseView() {
 
   $("universeBody").innerHTML = list
     .map((f) => {
-      const isAdded = selectedCodes.has(f.code);
-      const badgeClass = f.isCustom
-        ? "badge badge-custom"
-        : f.strategy === "主動式"
-        ? "badge badge-active"
-        : "badge";
-      const prevF = prevFunds ? prevFunds[f.code] : null;
-      const aumDelta = prevF && f.aumYi > 0 ? Number((f.aumYi - prevF.aumYi).toFixed(2)) : null;
+      const isAdded = selectedIds.has(f.code);
+      const badgeClass = f.strategy === "主動式" ? "badge badge-active" : "badge";
+      const prevF = prevOfficial ? prevOfficial[f.code] : null;
+      const aumDelta =
+        f.aumDayDeltaYi !== null && f.aumDayDeltaYi !== undefined
+          ? Number(f.aumDayDeltaYi)
+          : prevF && f.aumYi > 0
+          ? Number((f.aumYi - prevF.aumYi).toFixed(2))
+          : null;
       const rankDelta =
         prevF && f.aumRank && f.aumRank <= 30 && prevF.aumRank ? prevF.aumRank - f.aumRank : 0;
       const rankIndicator =
@@ -993,22 +1125,39 @@ function renderUniverseView() {
           : rankDelta < 0
           ? ` <span class="loss" title="名次下降 ${Math.abs(rankDelta)}">▼${Math.abs(rankDelta)}</span>`
           : "";
-      const derivBadge =
-        f.derivativesSum > 0
-          ? ` / <span class="badge badge-deriv">期 ${f.derivativesSum.toFixed(1)}%</span>`
-          : ` / <span class="muted">0%</span>`;
+
+      const flowCell =
+        f.netFlowYi !== null && f.netFlowYi !== undefined
+          ? `<div class="${signClass(f.netFlowYi)}">${fmtSignedAum(f.netFlowYi)}</div><div class="ticker-sub">${escapeHtml(fmtUnitLots(f.unitChange))}</div>`
+          : `<span class="muted">—</span>`;
+
+      const futSum = Number(f.futuresNetSum ?? f.derivativesSum) || 0;
+      const optSum = Number(f.optionsNetSum) || 0;
+      const cashDisp =
+        f.cashPct !== null && f.cashPct !== undefined && Number.isFinite(Number(f.cashPct))
+          ? `現 ${Number(f.cashPct).toFixed(2)}%`
+          : "現 未揭露";
+      const partsHtml = [
+        `<span>股 ${f.stockWeightSum.toFixed(1)}%</span>`,
+        Math.abs(futSum) >= 0.01 ? `<span class="badge badge-deriv">期 ${fmtSignedPct(futSum, 1)}</span>` : "",
+        Math.abs(optSum) >= 0.01 ? `<span class="badge badge-option">選 ${fmtSignedPct(optSum, 1)}</span>` : "",
+        `<span class="muted" style="font-size:0.78rem;">${cashDisp}</span>`,
+      ]
+        .filter(Boolean)
+        .join(" ");
 
       return `<tr>
-        <td class="num muted">${f.aumRank && f.aumRank <= 30 ? `#${f.aumRank}` : "自訂"}${rankIndicator}</td>
+        <td class="num muted">#${f.aumRank}${rankIndicator}</td>
         <td>
           <strong>${escapeHtml(f.code)}</strong> ${escapeHtml(f.name)}
-          ${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" style="font-size:0.76rem; margin-left:0.25rem;">明細↗</a>` : ""}
+          ${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" style="font-size:0.76rem; margin-left:0.25rem; white-space:nowrap;">明細↗</a>` : ""}
         </td>
         <td><span class="badge badge-issuer">${escapeHtml(f.issuer || "—")}</span></td>
         <td><span class="${badgeClass}">${escapeHtml(f.strategy)}</span></td>
         <td class="num">${escapeHtml(fmtAum(f.aumYi))}</td>
         <td class="num ${signClass(aumDelta)}">${fmtSignedAum(aumDelta)}</td>
-        <td class="num">${fmtPct(f.stockWeightSum, 1)}${derivBadge}</td>
+        <td class="num">${flowCell}</td>
+        <td class="num" style="white-space:normal; min-width:11rem;">${partsHtml}</td>
         <td class="num muted">${escapeHtml(shortDate(f.date) || "—")}</td>
         <td class="num">
           <div style="display:inline-flex; gap:0.35rem;">
@@ -1032,11 +1181,12 @@ function renderUniverseView() {
 async function renderDiffPanel() {
   const fundSel = $("diffFundSelect");
   const dateSel = $("diffBaseDateSelect");
+  const noticeEl = $("diffDateNotice");
   const summaryEl = $("diffSummary");
   const wrapEl = $("diffTableWrap");
 
-  const nonCustomFunds = getSortedFundsList().filter((f) => !f.isCustom);
-  fundSel.innerHTML = nonCustomFunds
+  const officialList = getSortedOfficialFunds();
+  fundSel.innerHTML = officialList
     .map(
       (f) =>
         `<option value="${escapeHtml(f.code)}">${escapeHtml(f.code)} ${escapeHtml(f.name)}（${escapeHtml(
@@ -1044,21 +1194,22 @@ async function renderDiffPanel() {
         )}）</option>`
     )
     .join("");
-  if (nonCustomFunds.some((f) => f.code === state.diffFundCode)) {
+  if (officialList.some((f) => f.code === state.diffFundCode)) {
     fundSel.value = state.diffFundCode;
-  } else if (nonCustomFunds.length > 0) {
-    state.diffFundCode = nonCustomFunds[0].code;
+  } else if (officialList.length > 0) {
+    state.diffFundCode = officialList[0].code;
     fundSel.value = state.diffFundCode;
   }
 
-  const currDate = getEffectiveCurrentDate();
+  const currSnapDate = getEffectiveCurrentDate();
   const allDates = (state.historyIndex && state.historyIndex.dates) || [];
-  const otherDates = allDates.filter((d) => d.date !== currDate);
+  const otherDates = allDates.filter((d) => d.date !== currSnapDate);
 
   if (otherDates.length === 0) {
     dateSel.innerHTML = `<option value="">尚無其他歷史快照可比對</option>`;
+    noticeEl.classList.add("hidden");
     summaryEl.innerHTML = "";
-    wrapEl.innerHTML = `<div class="empty-state">每日排程歸檔至少 2 天歷史快照後，此區將自動顯示單檔 ETF 的新進、剔除與加減碼異動。</div>`;
+    wrapEl.innerHTML = `<div class="empty-state">每日排程歸檔至少 2 天歷史快照後，此區將自動顯示單檔 ETF 的持股與衍生品異動。</div>`;
     return;
   }
 
@@ -1074,29 +1225,54 @@ async function renderDiffPanel() {
   try {
     baseSnap = await fetchSnapshotByKey(state.diffBaseDate, false);
   } catch {
+    noticeEl.classList.add("hidden");
     wrapEl.innerHTML = `<div class="empty-state">讀取比較基準快照（${escapeHtml(state.diffBaseDate)}）失敗。</div>`;
     return;
   }
 
-  const diff = compareFundSnapshots(state.diffFundCode, state.snapshot.funds, baseSnap.funds);
+  const diff = compareFundSnapshots(state.diffFundCode, state.officialFunds, baseSnap.funds);
   if (!diff) {
+    noticeEl.classList.add("hidden");
     summaryEl.innerHTML = "";
     wrapEl.innerHTML = `<div class="empty-state">${escapeHtml(state.diffFundCode)} 在 ${escapeHtml(
       state.diffBaseDate
-    )} 不在 AUM 前 30 大名單內，無法直接比對。</div>`;
+    )} 不在官方前 30 大名單內，無法直接比對。</div>`;
     return;
   }
 
+  // Explicitly surface TRUE holdings dates vs snapshot dates!
+  const prevHold = diff.prevHoldingDate || "未知";
+  const currHold = diff.currHoldingDate || "未知";
+  if (diff.sameHoldingDate) {
+    noticeEl.textContent = `提醒：所選兩份快照（${state.diffBaseDate} 與 ${currSnapDate}）中，${diff.code} 的實際持股基準日皆為 ${currHold}（尚未發布新一期明細）。`;
+    noticeEl.classList.remove("hidden");
+  } else if (prevHold !== state.diffBaseDate || currHold !== currSnapDate) {
+    noticeEl.textContent = `持股日期對齊提醒：所選快照日為 ${state.diffBaseDate} → ${currSnapDate}，但 ${diff.code} 的真實持股基準日為 ${prevHold} → ${currHold}（下表已直接使用真實持股基準日標示）。`;
+    noticeEl.classList.remove("hidden");
+  } else {
+    noticeEl.classList.add("hidden");
+  }
+
+  const wordingNote = diff.hasShareComparison
+    ? "（含股數／口數變動對照）"
+    : "（前日快照僅含權重，股價波動亦會影響權重）";
+
   summaryEl.innerHTML = `
-    <span class="diff-pill">比對區間：${escapeHtml(state.diffBaseDate)} → ${escapeHtml(currDate)}</span>
-    <span class="diff-pill num">規模變動：<strong class="${signClass(diff.aumDelta)}">${fmtSignedAum(diff.aumDelta)}</strong></span>
-    <span class="diff-pill num">期貨變動：<strong class="${signClass(diff.derivDelta)}">${fmtSignedPct(diff.derivDelta, 2, " pp")}</strong>（現 ${fmtPct(diff.derivCurr)}）</span>
-    <span class="diff-pill">新進 <strong>${diff.addedCount}</strong> · 剔除 <strong>${diff.removedCount}</strong> · 加碼 <strong>${diff.increasedCount}</strong> · 減碼 <strong>${diff.decreasedCount}</strong></span>
+    <span class="diff-pill">真實持股基準日：<strong>${escapeHtml(prevHold)} → ${escapeHtml(currHold)}</strong></span>
+    <span class="diff-pill num">單日規模變動：<strong class="${signClass(diff.aumDelta)}">${fmtSignedAum(diff.aumDelta)}</strong>${
+      diff.netFlowYi !== null ? ` · 淨申贖 <strong class="${signClass(diff.netFlowYi)}">${fmtSignedAum(diff.netFlowYi)}</strong>` : ""
+    }</span>
+    <span class="diff-pill num">期貨變動：<strong class="${signClass(diff.futDelta)}">${fmtSignedPct(diff.futDelta, 2, " pp")}</strong>${
+      Math.abs(diff.optCurr) >= 0.01 || Math.abs(diff.optDelta) >= 0.01
+        ? ` · 選擇權現 ${fmtSignedPct(diff.optCurr)}`
+        : ""
+    }</span>
+    <span class="diff-pill">新進 <strong>${diff.addedCount}</strong> · 剔除 <strong>${diff.removedCount}</strong> · 權重上升 <strong>${diff.weightUpCount}</strong> · 權重下降 <strong>${diff.weightDownCount}</strong> <span class="muted">${wordingNote}</span></span>
   `;
 
   const rows =
     state.diffFilter === "changed"
-      ? diff.changes.filter((c) => c.status !== "flat")
+      ? diff.changes.filter((c) => c.status !== "flat" || (c.qtyDelta !== null && c.qtyDelta !== 0))
       : diff.changes;
 
   if (rows.length === 0) {
@@ -1105,27 +1281,46 @@ async function renderDiffPanel() {
   }
 
   const bodyHtml = rows
-    .slice(0, 60)
+    .slice(0, 65)
     .map((c) => {
-      const statusBadge =
-        c.status === "new"
-          ? `<span class="badge badge-new">新進</span>`
-          : c.status === "removed"
-          ? `<span class="badge badge-removed">剔除</span>`
-          : c.status === "up"
-          ? `<span class="gain">加碼</span>`
-          : c.status === "down"
-          ? `<span class="loss">減碼</span>`
-          : `<span class="muted">持平</span>`;
-      const typeTag = c.isDerivative
-        ? `<span class="badge badge-deriv" style="margin-right:0.3rem;">期貨</span>`
-        : "";
+      const unitLabel = c.isDerivative ? "口" : "股";
+      let statusBadge = `<span class="muted">持平</span>`;
+      if (c.status === "new") {
+        statusBadge = `<span class="badge badge-new">新進</span>`;
+      } else if (c.status === "removed") {
+        statusBadge = `<span class="badge badge-removed">剔除</span>`;
+      } else if (c.qtyDelta !== null) {
+        if (c.qtyDelta > 0) statusBadge = `<span class="gain">增持</span>`;
+        else if (c.qtyDelta < 0) statusBadge = `<span class="loss">減持</span>`;
+        else if (c.status === "up") statusBadge = `<span class="gain">權重上升（${unitLabel}數未變）</span>`;
+        else if (c.status === "down") statusBadge = `<span class="loss">權重下降（${unitLabel}數未變）</span>`;
+      } else if (c.status === "up") {
+        statusBadge = `<span class="gain">權重上升</span>`;
+      } else if (c.status === "down") {
+        statusBadge = `<span class="loss">權重下降</span>`;
+      }
+
+      const typeTag =
+        c.assetType === "option"
+          ? `<span class="badge badge-option" style="margin-right:0.3rem;">選擇權</span>`
+          : c.assetType === "future"
+          ? `<span class="badge badge-deriv" style="margin-right:0.3rem;">期貨</span>`
+          : "";
+      const cleanTicker = c.ticker.replace(/^(FUT|OPT|OTH):/, "");
+      const qtyCell =
+        c.qtyDelta !== null
+          ? `<span class="${signClass(c.qtyDelta)}">${c.qtyDelta > 0 ? "+" : ""}${c.qtyDelta.toLocaleString("zh-TW")} ${unitLabel}</span>`
+          : c.currQty !== null
+          ? `<span class="muted">現 ${c.currQty.toLocaleString("zh-TW")} ${unitLabel}</span>`
+          : `<span class="muted">—</span>`;
+
       return `<tr>
-        <td>${typeTag}<strong>${escapeHtml(c.name)}</strong> <span class="muted num">${escapeHtml(c.ticker)}</span></td>
+        <td>${typeTag}<strong>${escapeHtml(c.name)}</strong> ${cleanTicker !== c.name ? `<span class="muted num">${escapeHtml(cleanTicker)}</span>` : ""}</td>
         <td>${statusBadge}</td>
-        <td class="num">${fmtPct(c.prevWeight)}</td>
-        <td class="num"><strong>${fmtPct(c.currWeight)}</strong></td>
+        <td class="num">${c.prevWeight < 0 ? fmtSignedPct(c.prevWeight) : fmtPct(c.prevWeight)}</td>
+        <td class="num"><strong>${c.currWeight < 0 ? fmtSignedPct(c.currWeight) : fmtPct(c.currWeight)}</strong></td>
         <td class="num ${signClass(c.deltaWeight)}">${fmtSignedPct(c.deltaWeight, 2, " pp")}</td>
+        <td class="num">${qtyCell}</td>
       </tr>`;
     })
     .join("");
@@ -1133,11 +1328,12 @@ async function renderDiffPanel() {
   wrapEl.innerHTML = `<table>
     <thead>
       <tr>
-        <th>標的（現股／期貨）</th>
-        <th>異動狀態</th>
-        <th class="num">${escapeHtml(state.diffBaseDate)} 權重</th>
-        <th class="num">${escapeHtml(currDate)} 權重</th>
+        <th>標的（現股／期貨／選擇權）</th>
+        <th>變動判讀</th>
+        <th class="num">${escapeHtml(prevHold)} 權重</th>
+        <th class="num">${escapeHtml(currHold)} 權重</th>
         <th class="num">權重變動</th>
+        <th class="num">股數／口數</th>
       </tr>
     </thead>
     <tbody>${bodyHtml}</tbody>
@@ -1165,14 +1361,14 @@ function switchView(viewName) {
   });
 }
 
-function addPosition(code, defaultAmount = "100000") {
-  if (!state.funds[code]) return;
-  if (state.positions.some((p) => p.code === code)) return;
+function addPosition(id, defaultAmount = "100000") {
+  if (!state.portfolioFunds[id]) return;
+  if (state.positions.some((p) => p.id === id)) return;
   if (state.positions.length >= MAX_POSITIONS) {
     showToast(`最多同時分析 ${MAX_POSITIONS} 檔 ETF`);
     return;
   }
-  state.positions.push({ code, amountStr: defaultAmount });
+  state.positions.push({ id, amountStr: defaultAmount });
   savePositions();
   renderAll();
 }
@@ -1190,21 +1386,24 @@ function exportAnalysisCsv() {
     "市場別",
     "行情基準日",
     "個股漲跌(%)",
+    "排除原因",
     "報酬貢獻(百分點)",
     ...analysis.positions.map((p) => `${p.code}貢獻(%)`),
   ];
 
   const lines = [headers.join(",")];
   for (const h of analysis.holdings) {
+    const typeText = h.assetType === "option" ? "選擇權" : h.assetType === "future" ? "期貨" : "現股";
     const row = [
-      h.isDerivative ? "期貨" : "現股",
-      h.ticker,
+      typeText,
+      h.ticker.replace(/^(FUT|OPT|OTH):/, ""),
       `"${String(h.name).replace(/"/g, '""')}"`,
       h.weight.toFixed(4),
       Math.round(h.value),
       h.market || "",
       h.quoteDate || "",
       h.returnPct !== null ? h.returnPct.toFixed(2) : "",
+      `"${String(h.excludeReason || "").replace(/"/g, '""')}"`,
       h.impact !== null ? h.impact.toFixed(4) : "",
       ...h.breakdown.map((b) => b.portfolioWeight.toFixed(4)),
     ];
@@ -1219,7 +1418,7 @@ function exportAnalysisCsv() {
   a.download = `etf-holdings-xray-${getEffectiveCurrentDate() || new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast("已匯出持股與期貨曝險 CSV");
+  showToast("已匯出已收錄部位 CSV");
 }
 
 function copyShareUrl() {
@@ -1228,15 +1427,24 @@ function copyShareUrl() {
     return;
   }
   const encoded = state.positions
-    .map((p) => `${p.code}:${Number(p.amountStr) > 0 ? Number(p.amountStr) : 100000}`)
+    .map((p) => `${p.id}:${Number(p.amountStr) > 0 ? Number(p.amountStr) : 100000}`)
     .join(",");
   const url = new URL(window.location.href);
-  url.search = `?p=${encoded}`;
+  const params = new URLSearchParams();
+  params.set("p", encoded);
+  // Preserve selected historical date in share link!
+  if (state.selectedDateKey !== "latest") {
+    params.set("d", state.selectedDateKey);
+  }
+  if (!state.includeDerivatives) {
+    params.set("deriv", "0");
+  }
+  url.search = `?${params.toString()}`;
   window.history.replaceState({}, "", url.toString());
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url.toString()).then(
-      () => showToast("已複製組合分享連結！"),
+      () => showToast(state.selectedDateKey !== "latest" ? `已複製分享連結（含歷史日期 ${state.selectedDateKey}）` : "已複製組合分享連結！"),
       () => showToast("網址列已更新為分享連結")
     );
   } else {
@@ -1247,12 +1455,10 @@ function copyShareUrl() {
 /* ==================== EVENT WIRING ==================== */
 
 function bindEvents() {
-  // Navigation tabs
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
 
-  // Historical Snapshot Date Selector
   $("snapshotDateSelect").addEventListener("change", async (e) => {
     const key = e.target.value;
     try {
@@ -1270,11 +1476,10 @@ function bindEvents() {
     showToast("已切回最新快照");
   });
 
-  // Preset buttons
   $("demoPairBtn").addEventListener("click", () => {
     state.positions = ["0050", "006208"]
-      .filter((c) => state.funds[c])
-      .map((code) => ({ code, amountStr: "100000" }));
+      .filter((c) => state.officialFunds[c])
+      .map((id) => ({ id, amountStr: "100000" }));
     state.expandedStocks.clear();
     state.expandedPairs.clear();
     savePositions();
@@ -1284,8 +1489,8 @@ function bindEvents() {
 
   $("demoDivBtn").addEventListener("click", () => {
     state.positions = ["0056", "00878", "00919"]
-      .filter((c) => state.funds[c])
-      .map((code) => ({ code, amountStr: "100000" }));
+      .filter((c) => state.officialFunds[c])
+      .map((id) => ({ id, amountStr: "100000" }));
     state.expandedStocks.clear();
     state.expandedPairs.clear();
     savePositions();
@@ -1295,14 +1500,14 @@ function bindEvents() {
 
   $("demoActiveBtn").addEventListener("click", () => {
     state.positions = ["00406A", "00981A"]
-      .filter((c) => state.funds[c])
-      .map((code) => ({ code, amountStr: "100000" }));
+      .filter((c) => state.officialFunds[c])
+      .map((id) => ({ id, amountStr: "100000" }));
     state.includeDerivatives = true;
     state.expandedStocks.clear();
     state.expandedPairs.clear();
     savePositions();
     renderAll();
-    showToast("已載入主動＋期貨示範（00406A＋00981A）");
+    showToast("已載入 00406A＋00981A（含期貨與選擇權示範）");
   });
 
   $("clearAllBtn").addEventListener("click", () => {
@@ -1316,7 +1521,6 @@ function bindEvents() {
   $("shareUrlBtn").addEventListener("click", copyShareUrl);
   $("exportCsvBtn").addEventListener("click", exportAnalysisCsv);
 
-  // Portfolio search, issuer & strategy filter
   $("etfSearch").addEventListener("input", (e) => {
     state.searchQuery = e.target.value;
     renderChoices();
@@ -1335,7 +1539,6 @@ function bindEvents() {
     });
   });
 
-  // Derivatives inclusion toggle
   document.querySelectorAll("[data-deriv-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.includeDerivatives = btn.dataset.derivMode === "include";
@@ -1343,7 +1546,6 @@ function bindEvents() {
     });
   });
 
-  // Choices click delegation
   $("etfChoices").addEventListener("click", (e) => {
     const toggle = e.target.closest("#toggleChoicesBtn");
     if (toggle) {
@@ -1351,17 +1553,16 @@ function bindEvents() {
       renderChoices();
       return;
     }
-    const btn = e.target.closest("[data-add-code]");
+    const btn = e.target.closest("[data-add-id]");
     if (btn && !btn.disabled) {
-      addPosition(btn.dataset.addCode, "100000");
+      addPosition(btn.dataset.addId, "100000");
     }
   });
 
-  // Positions input & button delegation
   $("positionsContainer").addEventListener("input", (e) => {
-    const inp = e.target.closest("[data-amount-code]");
+    const inp = e.target.closest("[data-amount-id]");
     if (!inp) return;
-    const pos = state.positions.find((p) => p.code === inp.dataset.amountCode);
+    const pos = state.positions.find((p) => p.id === inp.dataset.amountId);
     if (pos) {
       pos.amountStr = inp.value;
       savePositions();
@@ -1370,16 +1571,16 @@ function bindEvents() {
   });
 
   $("positionsContainer").addEventListener("click", (e) => {
-    const rm = e.target.closest("[data-remove-code]");
+    const rm = e.target.closest("[data-remove-id]");
     if (rm) {
-      state.positions = state.positions.filter((p) => p.code !== rm.dataset.removeCode);
+      state.positions = state.positions.filter((p) => p.id !== rm.dataset.removeId);
       savePositions();
       renderAll();
       return;
     }
     const qa = e.target.closest("[data-quick-add]");
     if (qa) {
-      const pos = state.positions.find((p) => p.code === qa.dataset.quickAdd);
+      const pos = state.positions.find((p) => p.id === qa.dataset.quickAdd);
       if (pos) {
         const cur = Number(pos.amountStr) || 0;
         pos.amountStr = String(cur + 100000);
@@ -1390,7 +1591,6 @@ function bindEvents() {
     }
   });
 
-  // Holdings table filter, sort, expand, show more
   $("holdingFilter").addEventListener("input", (e) => {
     state.holdingFilter = e.target.value;
     if (state.lastAnalysis) renderHoldingsTable(state.lastAnalysis);
@@ -1425,7 +1625,6 @@ function bindEvents() {
     }
   });
 
-  // Pairwise overlap expand
   $("overlapBody").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-toggle-pair]");
     if (!btn) return;
@@ -1435,10 +1634,17 @@ function bindEvents() {
     if (state.lastAnalysis) renderOverlapTable(state.lastAnalysis);
   });
 
-  // Reverse lookup
+  // Reverse Lookup events
   $("stockSearch").addEventListener("input", (e) => {
     state.lookupQuery = e.target.value;
     renderLookupView();
+  });
+
+  document.querySelectorAll("[data-lookup-sort]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.lookupSort = btn.dataset.lookupSort;
+      renderLookupView();
+    });
   });
 
   $("popularStockChips").addEventListener("click", (e) => {
@@ -1501,7 +1707,6 @@ function bindEvents() {
     });
   });
 
-  // Global add-and-jump buttons
   document.body.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-add-and-jump]");
     if (!btn || btn.disabled) return;
@@ -1510,7 +1715,6 @@ function bindEvents() {
     showToast(`已將 ${btn.dataset.addAndJump} 加入組合`);
   });
 
-  // Reload snapshot button
   $("reloadSnapshotBtn").addEventListener("click", async () => {
     try {
       state.snapshotCache.clear();
@@ -1523,7 +1727,7 @@ function bindEvents() {
     }
   });
 
-  // Custom CSV import
+  // Custom CSV import — isolated under `custom:<CODE>`, NEVER touches officialFunds!
   $("customDate").value = new Date().toISOString().slice(0, 10);
   $("customImportForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1536,15 +1740,15 @@ function bindEvents() {
         date: $("customDate").value,
         csvText: $("customCsv").value,
       });
-      state.customFunds[fund.code] = fund;
+      state.customFunds[fund.id] = fund;
       saveCustomFunds();
-      mergeFunds();
-      addPosition(fund.code, "100000");
-      msgEl.textContent = `已匯入 ${fund.code}（${fund.stocks.length} 檔持股，合計 ${fund.stockWeightSum}%）`;
+      rebuildFundMaps();
+      addPosition(fund.id, "100000");
+      msgEl.textContent = `已匯入自訂籃子 ${fund.code}（${fund.stocks.length} 檔持股，獨立儲存不影響官方榜單）`;
       $("customImportForm").reset();
       $("customDate").value = new Date().toISOString().slice(0, 10);
       switchView("portfolio");
-      showToast(`已匯入並加入 ${fund.code}`);
+      showToast(`已匯入自訂籃子 ${fund.code}`);
     } catch (err) {
       msgEl.textContent = err.message;
     }
@@ -1553,11 +1757,11 @@ function bindEvents() {
   $("clearCustomBtn").addEventListener("click", () => {
     state.customFunds = {};
     saveCustomFunds();
-    mergeFunds();
-    state.positions = state.positions.filter((p) => state.funds[p.code]);
+    rebuildFundMaps();
+    state.positions = state.positions.filter((p) => state.portfolioFunds[p.id]);
     savePositions();
     renderAll();
-    showToast("已清除所有自訂匯入 ETF");
+    showToast("已清除所有自訂籃子");
   });
 }
 
@@ -1566,8 +1770,17 @@ async function init() {
   bindEvents();
   try {
     await fetchHistoryIndex(false);
-    await activateSnapshot("latest", false);
-    loadInitialPositions();
+    // Restore historical snapshot date from URL `?d=YYYY-MM-DD` if present!
+    const params = new URLSearchParams(window.location.search);
+    const dParam = (params.get("d") || "").trim();
+    const validDates = new Set(((state.historyIndex && state.historyIndex.dates) || []).map((x) => x.date));
+    const initialKey =
+      dParam && validDates.has(dParam) && dParam !== (state.historyIndex && state.historyIndex.latest)
+        ? dParam
+        : "latest";
+
+    await activateSnapshot(initialKey, false);
+    loadInitialPositionsFromUrlOrStorage();
     renderAll();
   } catch (err) {
     $("coverageText").textContent = `載入資料快照失敗：${err.message}`;

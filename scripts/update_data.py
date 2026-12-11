@@ -3,10 +3,12 @@
 台股 ETF 持股透視 & 競品觀測站 — 每日自動資料更新腳本 (GitHub Actions / 本機適用)
 
 資料來源：
-1. TWSE 基本市況 all_etf.txt：全市場上市櫃 ETF 發行單位數、淨值與投信官網對應，動態計算 AUM 規模排名
+1. TWSE 基本市況 all_etf.txt：當日單位數 (c)、單日單位淨增減 (d)、當日預估淨值 (f) 與前日正式淨值 (h)
+   - 當日規模估算 = c × f（無 f 時回退 h 並標註基準）
+   - 前日同源規模 = (c - d) × h，單日規模變動與淨申贖 (d × f) 方向一致
 2. TWSE OpenAPI t187ap47_L：上市 ETF 基本資料、主動/被動分類與國內外篩選
-3. TWSE RWD MI_INDEX (+ OpenAPI STOCK_DAY_ALL 備援) & TPEx OpenAPI：上市櫃個股每日收盤價、漲跌幅與市場別
-4. MoneyDJ ETF 全部持股頁 (Basic0007B)：AUM 前 30 大台股 ETF 每日完整成分股與期貨部位
+3. TWSE RWD MI_INDEX (+ OpenAPI STOCK_DAY_ALL 備援) & TPEx OpenAPI：上市櫃收盤價、漲跌幅、市場別與除權息標記 (X)
+4. MoneyDJ Basic0007B & Basic0007：AUM 前 30 大台股 ETF 完整現股、期貨多空、選擇權（含負權重）、持有股數/口數與公告現金
 5. 每日歷史快照歸檔：data/history/YYYY-MM-DD.json 與 data/history/index.json
 """
 
@@ -134,7 +136,6 @@ def parse_float(val: Any) -> float | None:
 
 
 def roc_to_iso(roc_str: str) -> str:
-    """Convert ROC date like '1151208' or '20261210' to '2026-12-10'."""
     digits = re.sub(r"\D", "", str(roc_str or ""))
     if len(digits) == 7:
         y = int(digits[:3]) + 1911
@@ -151,6 +152,10 @@ def clean_etf_name(name: str) -> str:
 
 
 def fetch_all_etf_aum(session: requests.Session) -> dict[str, dict[str, Any]]:
+    """
+    Fetch units (c), unit diff (d), today's est NAV (f), prev official NAV (h).
+    Uses c * f (same-day NAV) for today's AUM and (c - d) * h for same-source prev AUM.
+    """
     url = "https://mis.twse.com.tw/stock/data/all_etf.txt"
     resp = session.get(
         url,
@@ -168,16 +173,55 @@ def fetch_all_etf_aum(session: requests.Session) -> dict[str, dict[str, Any]]:
             if not code:
                 continue
             units = parse_float(m.get("c")) or 0.0
-            nav = parse_float(m.get("h")) or parse_float(m.get("f")) or 0.0
+            unit_change = parse_float(m.get("d"))
+            est_nav = parse_float(m.get("f"))
+            prev_nav = parse_float(m.get("h"))
             price = parse_float(m.get("e"))
-            aum_yi = round((units * nav) / 1e8, 2) if units > 0 and nav > 0 else 0.0
+            nav_date = roc_to_iso(m.get("i", ""))
+            nav_time = str(m.get("j") or "").strip()
+
+            if est_nav and est_nav > 0:
+                nav_used = est_nav
+                aum_basis = f"當日單位數×預估淨值 ({nav_date})" if nav_date else "當日單位數×預估淨值"
+            elif prev_nav and prev_nav > 0:
+                nav_used = prev_nav
+                aum_basis = "當日單位數×前日淨值 (待公告當日淨值)"
+            else:
+                nav_used = 0.0
+                aum_basis = "無淨值資料"
+
+            aum_yi = round((units * nav_used) / 1e8, 2) if units > 0 and nav_used > 0 else 0.0
+            net_flow_yi = (
+                round((unit_change * nav_used) / 1e8, 2)
+                if unit_change is not None and nav_used > 0
+                else None
+            )
+
+            aum_prev_yi = None
+            aum_day_delta_yi = None
+            if unit_change is not None and prev_nav and prev_nav > 0 and units > 0:
+                prev_units = units - unit_change
+                if prev_units > 0:
+                    aum_prev_yi = round((prev_units * prev_nav) / 1e8, 2)
+                    if aum_yi > 0:
+                        aum_day_delta_yi = round(aum_yi - aum_prev_yi, 2)
+
             result[code] = {
                 "code": code,
                 "name": clean_etf_name(m.get("b", "")),
                 "aumYi": aum_yi,
-                "nav": round(nav, 4) if nav else None,
+                "aumPrevYi": aum_prev_yi,
+                "aumDayDeltaYi": aum_day_delta_yi,
+                "aumBasis": aum_basis,
+                "units": round(units) if units > 0 else 0,
+                "unitChange": round(unit_change) if unit_change is not None else None,
+                "netFlowYi": net_flow_yi,
+                "nav": round(nav_used, 4) if nav_used > 0 else None,
+                "navPrev": round(prev_nav, 4) if prev_nav and prev_nav > 0 else None,
+                "navDate": nav_date,
+                "navTime": nav_time,
                 "price": round(price, 2) if price else None,
-                "date": roc_to_iso(m.get("i", "")),
+                "date": nav_date,
                 "issuerUrl": ref_url,
             }
     return result
@@ -241,34 +285,43 @@ def select_top_domestic_etfs(
     for code, m in twse_meta.items():
         if not m["isDomesticEquity"]:
             continue
-        aum_info = aum_map.get(code)
-        if not aum_info or aum_info["aumYi"] <= 0:
+        ai = aum_map.get(code)
+        if not ai or ai["aumYi"] <= 0:
             continue
         seen.add(code)
-        name = m["name"] or aum_info["name"]
+        name = m["name"] or ai["name"]
         full_name = m["fullName"] or name
         candidates.append(
             {
                 "code": code,
                 "name": name,
                 "fullName": full_name,
-                "issuer": resolve_issuer(aum_info["issuerUrl"], name, full_name),
+                "issuer": resolve_issuer(ai["issuerUrl"], name, full_name),
                 "indexName": m["indexName"],
                 "strategy": m["strategy"],
                 "market": "上市",
-                "aumYi": aum_info["aumYi"],
-                "nav": aum_info["nav"],
-                "rankingDate": aum_info["date"],
-                "issuerUrl": aum_info["issuerUrl"],
+                "aumYi": ai["aumYi"],
+                "aumPrevYi": ai["aumPrevYi"],
+                "aumDayDeltaYi": ai["aumDayDeltaYi"],
+                "aumBasis": ai["aumBasis"],
+                "units": ai["units"],
+                "unitChange": ai["unitChange"],
+                "netFlowYi": ai["netFlowYi"],
+                "nav": ai["nav"],
+                "navPrev": ai["navPrev"],
+                "navDate": ai["navDate"],
+                "navTime": ai["navTime"],
+                "rankingDate": ai["date"],
+                "issuerUrl": ai["issuerUrl"],
             }
         )
 
-    for code, aum_info in aum_map.items():
+    for code, ai in aum_map.items():
         if code in seen or code in twse_meta:
             continue
-        if re.search(r"[BLRUK]$", code) or aum_info["aumYi"] <= 0:
+        if re.search(r"[BLRUK]$", code) or ai["aumYi"] <= 0:
             continue
-        name = aum_info["name"]
+        name = ai["name"]
         clean_for_check = name.replace("中國信託", "")
         if OVERSEAS_OR_NON_TW_EQUITY_RE.search(clean_for_check):
             continue
@@ -279,14 +332,23 @@ def select_top_domestic_etfs(
                 "code": code,
                 "name": name,
                 "fullName": name,
-                "issuer": resolve_issuer(aum_info["issuerUrl"], name, name),
+                "issuer": resolve_issuer(ai["issuerUrl"], name, name),
                 "indexName": "",
                 "strategy": "主動式" if code.endswith("A") else "被動式",
                 "market": "上櫃",
-                "aumYi": aum_info["aumYi"],
-                "nav": aum_info["nav"],
-                "rankingDate": aum_info["date"],
-                "issuerUrl": aum_info["issuerUrl"],
+                "aumYi": ai["aumYi"],
+                "aumPrevYi": ai["aumPrevYi"],
+                "aumDayDeltaYi": ai["aumDayDeltaYi"],
+                "aumBasis": ai["aumBasis"],
+                "units": ai["units"],
+                "unitChange": ai["unitChange"],
+                "netFlowYi": ai["netFlowYi"],
+                "nav": ai["nav"],
+                "navPrev": ai["navPrev"],
+                "navDate": ai["navDate"],
+                "navTime": ai["navTime"],
+                "rankingDate": ai["date"],
+                "issuerUrl": ai["issuerUrl"],
             }
         )
 
@@ -297,8 +359,35 @@ def select_top_domestic_etfs(
     return top_list
 
 
+def fetch_moneydj_cash(session: requests.Session, code: str, suffix: str) -> float | None:
+    """Fetch official cash percentage from MoneyDJ Basic0007 asset allocation table if disclosed."""
+    url = f"https://www.moneydj.com/ETF/X/Basic/Basic0007.xdjhtm?etfid={code}.{suffix}"
+    try:
+        resp = session.get(url, timeout=15)
+        if resp.status_code != 200:
+            return None
+        resp.encoding = "utf-8"
+        soup = BeautifulSoup(resp.text, "html.parser")
+        for tbl in soup.find_all("table"):
+            txt = tbl.get_text(" ", strip=True)
+            if "現金" not in txt or "比例" not in txt:
+                continue
+            for tr in tbl.find_all("tr"):
+                cells = [td.get_text(" ", strip=True) for td in tr.find_all(["td", "th"])]
+                for i, c in enumerate(cells):
+                    if c == "現金":
+                        # Usually the last numeric cell in the row is percentage
+                        for cand in reversed(cells[i + 1 :]):
+                            v = parse_float(cand)
+                            if v is not None and -50.0 <= v <= 100.0:
+                                return round(v, 2)
+    except requests.RequestException:
+        return None
+    return None
+
+
 def fetch_moneydj_holdings(session: requests.Session, code: str) -> dict[str, Any] | None:
-    """Fetch complete daily holdings & futures from MoneyDJ Basic0007B."""
+    """Fetch complete daily holdings, futures (long/short), options (long/short), share/contract counts, and cash."""
     for suffix in ("TW", "TWO"):
         url = f"https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid={code}.{suffix}"
         try:
@@ -329,7 +418,9 @@ def fetch_moneydj_holdings(session: requests.Session, code: str) -> dict[str, An
             continue
 
         stocks: list[list[Any]] = []
-        derivatives: list[list[Any]] = []
+        futures: list[list[Any]] = []
+        options: list[list[Any]] = []
+        other_positions: list[list[Any]] = []
         seen_tickers: set[str] = set()
 
         for tr in target_table.find_all("tr"):
@@ -338,62 +429,94 @@ def fetch_moneydj_holdings(session: requests.Session, code: str) -> dict[str, An
                 continue
             name_cell = tds[0].get_text(" ", strip=True)
             weight_val = parse_float(tds[1].get_text(" ", strip=True))
-            if weight_val is None or weight_val < 0:
+            qty_val = parse_float(tds[2].get_text(" ", strip=True)) if len(tds) >= 3 else None
+            qty_num = round(qty_val) if qty_val is not None else None
+            if not name_cell or weight_val is None or abs(weight_val) < 1e-9:
                 continue
 
             m = re.match(r"^(.+?)\(([A-Z0-9]+)\.(TW|TWO|TF)\)$", name_cell)
-            if not m:
-                continue
-            sec_name = m.group(1).strip()
-            ticker = m.group(2).strip()
-            mkt = m.group(3).strip()
-
-            if mkt == "TF":
-                if weight_val > 0:
-                    derivatives.append([ticker, sec_name, round(weight_val, 4)])
+            if m:
+                sec_name = m.group(1).strip()
+                ticker = m.group(2).strip()
+                mkt = m.group(3).strip()
+                if mkt == "TF":
+                    if "選擇權" in sec_name or "買權" in sec_name or "賣權" in sec_name:
+                        options.append([ticker, sec_name, round(weight_val, 4), qty_num])
+                    else:
+                        futures.append([ticker, sec_name, round(weight_val, 4), qty_num])
+                else:
+                    if ticker in seen_tickers:
+                        continue
+                    seen_tickers.add(ticker)
+                    if weight_val > 0:
+                        stocks.append([ticker, sec_name, round(weight_val, 4), qty_num])
             else:
-                if ticker in seen_tickers:
-                    continue
-                seen_tickers.add(ticker)
-                if weight_val > 0:
-                    stocks.append([ticker, sec_name, round(weight_val, 4)])
+                # Uncoded rows in main table (e.g., 台灣50ETF股票期貨 202612, 臺指選擇權, 臺指選擇權第二週週五到期契約)
+                if "選擇權" in name_cell or "買權" in name_cell or "賣權" in name_cell:
+                    code_key = f"OPT:{name_cell}"
+                    options.append([code_key, name_cell, round(weight_val, 4), qty_num])
+                elif "期貨" in name_cell or "期" in name_cell:
+                    code_key = f"FUT:{name_cell}"
+                    futures.append([code_key, name_cell, round(weight_val, 4), qty_num])
+                else:
+                    code_key = f"OTH:{name_cell}"
+                    other_positions.append([code_key, name_cell, round(weight_val, 4), qty_num])
 
         if not stocks:
             continue
 
         stocks.sort(key=lambda x: x[2], reverse=True)
-        derivatives.sort(key=lambda x: x[2], reverse=True)
+        futures.sort(key=lambda x: abs(x[2]), reverse=True)
+        options.sort(key=lambda x: abs(x[2]), reverse=True)
+
         stock_sum = round(sum(s[2] for s in stocks), 2)
-        deriv_sum = round(sum(d[2] for d in derivatives), 2)
-        cash_or_other = round(max(0.0, 100.0 - stock_sum - deriv_sum), 2)
+        futures_long = round(sum(f[2] for f in futures if f[2] > 0), 2)
+        futures_short = round(sum(f[2] for f in futures if f[2] < 0), 2)
+        futures_net = round(sum(f[2] for f in futures), 2)
+        options_net = round(sum(o[2] for o in options), 2)
+        other_sum = round(sum(o[2] for o in other_positions), 2)
+
+        cash_pct = fetch_moneydj_cash(session, code, suffix)
 
         return {
             "date": as_of,
             "complete": stock_sum >= 65.0 and len(stocks) >= 15,
             "stocks": stocks,
             "stockWeightSum": stock_sum,
-            "derivatives": derivatives,
-            "derivativesSum": deriv_sum,
-            "cashOrOther": cash_or_other,
+            "futures": futures,
+            "futuresLongSum": futures_long,
+            "futuresShortSum": futures_short,
+            "futuresNetSum": futures_net,
+            "options": options,
+            "optionsNetSum": options_net,
+            "otherPositions": other_positions,
+            "otherPositionsSum": other_sum,
+            "derivatives": futures,  # kept for backward compat with older snapshots
+            "derivativesSum": futures_net,
+            "cashPct": cash_pct,
+            "cashSource": "MoneyDJ 資產配置表" if cash_pct is not None else "",
             "source": "MoneyDJ 全部持股 / 投信每日申報",
             "url": url,
         }
     return None
 
 
-def fetch_twse_mi_index(session: requests.Session) -> tuple[str, dict[str, float], dict[str, float]]:
-    """Fetch same-day TWSE closing quotes from official RWD MI_INDEX."""
+def fetch_twse_mi_index(
+    session: requests.Session,
+) -> tuple[str, dict[str, float], dict[str, float], dict[str, str]]:
+    """Fetch same-day TWSE closing quotes + ex-dividend reasons from official RWD MI_INDEX."""
     url = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json"
     r = session.get(url, timeout=25)
     r.raise_for_status()
     r.encoding = "utf-8"
     payload = r.json()
     if payload.get("stat") != "OK":
-        return "", {}, {}
+        return "", {}, {}, {}
 
     iso_date = roc_to_iso(payload.get("date", ""))
     returns: dict[str, float] = {}
     prices: dict[str, float] = {}
+    excluded: dict[str, str] = {}
 
     target_rows = None
     for tbl in payload.get("tables", []):
@@ -404,7 +527,7 @@ def fetch_twse_mi_index(session: requests.Session) -> tuple[str, dict[str, float
             break
 
     if not target_rows:
-        return "", {}, {}
+        return "", {}, {}, {}
 
     for row in target_rows:
         if len(row) < 11:
@@ -419,25 +542,31 @@ def fetch_twse_mi_index(session: requests.Session) -> tuple[str, dict[str, float
 
         sign_text = re.sub(r"<[^>]+>", "", str(row[9] or "")).strip()
         diff_val = parse_float(row[10])
-        if "X" in sign_text or "x" in sign_text or diff_val is None:
-            # Ex-dividend / no-compare day: keep price, omit returnPct
+        if "X" in sign_text or "x" in sign_text:
+            excluded[code] = "除權息"
             continue
-        signed_change = -abs(diff_val) if "-" in sign_text else (abs(diff_val) if "+" in sign_text else 0.0)
+        if diff_val is None:
+            continue
+        signed_change = (
+            -abs(diff_val) if "-" in sign_text else (abs(diff_val) if "+" in sign_text else 0.0)
+        )
         prev = close - signed_change
         if prev > 0:
             returns[code] = round((signed_change / prev) * 100.0, 4)
 
-    return iso_date, returns, prices
+    return iso_date, returns, prices, excluded
 
 
-def fetch_twse_openapi_quotes(session: requests.Session) -> tuple[str, dict[str, float], dict[str, float]]:
-    """Fallback TWSE daily closing quotes from OpenAPI STOCK_DAY_ALL."""
+def fetch_twse_openapi_quotes(
+    session: requests.Session,
+) -> tuple[str, dict[str, float], dict[str, float], dict[str, str]]:
     r = session.get("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", timeout=25)
     r.raise_for_status()
     r.encoding = "utf-8"
     twse_date = ""
     returns: dict[str, float] = {}
     prices: dict[str, float] = {}
+    excluded: dict[str, str] = {}
     for row in r.json():
         code = str(row.get("Code") or "").strip()
         if not code:
@@ -445,34 +574,38 @@ def fetch_twse_openapi_quotes(session: requests.Session) -> tuple[str, dict[str,
         if not twse_date and row.get("Date"):
             twse_date = roc_to_iso(row["Date"])
         close = parse_float(row.get("ClosingPrice"))
-        change = parse_float(row.get("Change"))
+        raw_chg = str(row.get("Change") or "").strip()
         if close is not None and close > 0:
             prices[code] = round(close, 2)
+            if raw_chg.startswith(("X", "x")):
+                excluded[code] = "除權息"
+                continue
+            change = parse_float(raw_chg)
             if change is not None:
                 prev = close - change
                 if prev > 0:
                     returns[code] = round((change / prev) * 100.0, 4)
-    return twse_date, returns, prices
+    return twse_date, returns, prices, excluded
 
 
 def fetch_quotes(session: requests.Session) -> dict[str, Any]:
-    """Fetch TWSE (picking newest between MI_INDEX & OpenAPI) + TPEx daily closing quotes with per-market tags."""
     twse_date = ""
     twse_returns: dict[str, float] = {}
     twse_prices: dict[str, float] = {}
+    twse_excluded: dict[str, str] = {}
 
     try:
-        mi_date, mi_ret, mi_px = fetch_twse_mi_index(session)
+        mi_date, mi_ret, mi_px, mi_exc = fetch_twse_mi_index(session)
         if mi_px:
-            twse_date, twse_returns, twse_prices = mi_date, mi_ret, mi_px
-            print(f"      TWSE MI_INDEX loaded: {len(mi_px)} stocks ({mi_date})")
+            twse_date, twse_returns, twse_prices, twse_excluded = mi_date, mi_ret, mi_px, mi_exc
+            print(f"      TWSE MI_INDEX loaded: {len(mi_px)} stocks ({mi_date}), {len(mi_exc)} ex-div")
     except Exception as exc:
         print(f"[WARN] TWSE MI_INDEX fetch failed: {exc}", file=sys.stderr)
 
     try:
-        oa_date, oa_ret, oa_px = fetch_twse_openapi_quotes(session)
+        oa_date, oa_ret, oa_px, oa_exc = fetch_twse_openapi_quotes(session)
         if oa_px and (not twse_prices or oa_date > twse_date):
-            twse_date, twse_returns, twse_prices = oa_date, oa_ret, oa_px
+            twse_date, twse_returns, twse_prices, twse_excluded = oa_date, oa_ret, oa_px, oa_exc
             print(f"      TWSE STOCK_DAY_ALL selected (newer): {len(oa_px)} stocks ({oa_date})")
     except Exception as exc:
         print(f"[WARN] TWSE OpenAPI quote fetch failed: {exc}", file=sys.stderr)
@@ -480,6 +613,7 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
     returns: dict[str, float] = dict(twse_returns)
     prices: dict[str, float] = dict(twse_prices)
     markets: dict[str, str] = {c: "TWSE" for c in twse_prices}
+    excluded_reasons: dict[str, str] = dict(twse_excluded)
 
     tpex_date = ""
     try:
@@ -497,11 +631,15 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
             if not tpex_date and row.get("Date"):
                 tpex_date = roc_to_iso(row["Date"])
             close = parse_float(row.get("Close"))
-            change = parse_float(row.get("Change"))
+            raw_chg = str(row.get("Change") or "").strip()
             if close is not None and close > 0:
                 prices[code] = round(close, 2)
                 markets[code] = "TPEx"
                 tpex_count += 1
+                if raw_chg.startswith(("X", "x")) or "除" in raw_chg:
+                    excluded_reasons[code] = "除權息"
+                    continue
+                change = parse_float(raw_chg)
                 if change is not None:
                     prev = close - change
                     if prev > 0:
@@ -519,6 +657,7 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
         "returns": returns,
         "prices": prices,
         "markets": markets,
+        "excludedReasons": excluded_reasons,
     }
 
 
@@ -532,7 +671,6 @@ def load_previous_snapshot() -> dict[str, Any]:
 
 
 def save_daily_history(snapshot: dict[str, Any]) -> None:
-    """Archive dated snapshot into data/history/YYYY-MM-DD.json and rebuild index.json."""
     HISTORY_DIR.mkdir(parents=True, exist_ok=True)
     snap_date = (
         snapshot.get("rankingDate")
@@ -547,12 +685,11 @@ def save_daily_history(snapshot: dict[str, Any]) -> None:
 
     entries: list[dict[str, Any]] = []
     date_files = sorted(
-        [p for p in HISTORY_DIR.glob("????-??-??.json") if p.is_file()],
+        [p for p in HISTORY_DIR.glob("*.json") if re.match(r"^\d{4}-\d{2}-\d{2}$", p.stem)],
         key=lambda p: p.stem,
         reverse=True,
     )
 
-    # Prune beyond MAX_HISTORY_DAYS
     for old_file in date_files[MAX_HISTORY_DAYS:]:
         try:
             old_file.unlink()
@@ -601,7 +738,7 @@ def main() -> int:
     prev_funds: dict[str, Any] = prev.get("funds", {})
     session = make_session()
 
-    print("[1/5] Fetching live ETF AUM from TWSE all_etf.txt ...")
+    print("[1/5] Fetching live ETF AUM, units & net flows from TWSE all_etf.txt ...")
     aum_map = fetch_all_etf_aum(session)
     print(f"      Loaded {len(aum_map)} ETFs from all_etf.txt")
 
@@ -610,7 +747,7 @@ def main() -> int:
     top_etfs = select_top_domestic_etfs(aum_map, twse_meta, top_n=TOP_N)
     print(f"      Selected Top {len(top_etfs)} domestic Taiwan equity ETFs by AUM")
 
-    print("[3/5] Fetching complete daily holdings & futures for Top 30 ETFs ...")
+    print("[3/5] Fetching complete daily holdings, futures, options & cash for Top 30 ETFs ...")
     funds_out: dict[str, Any] = {}
     updated_count = 0
     fallback_funds: list[str] = []
@@ -619,24 +756,25 @@ def main() -> int:
         code = item["code"]
         holdings = fetch_moneydj_holdings(session, code)
         if holdings:
-            funds_out[code] = {
-                **item,
-                **holdings,
-            }
+            funds_out[code] = {**item, **holdings}
             updated_count += 1
+            cash_s = f"{holdings['cashPct']:.2f}%" if holdings["cashPct"] is not None else "未揭露"
             print(
-                f"      [OK] #{item['aumRank']:02d} {code:6s} {item['issuer']:6s} {item['name']:10s} "
-                f"AUM={item['aumYi']:8.2f}億 | 股{holdings['stockWeightSum']:5.2f}% 期{holdings['derivativesSum']:5.2f}% | {holdings['date']}"
+                f"      [OK] #{item['aumRank']:02d} {code:6s} {item['issuer']:6s} "
+                f"AUM={item['aumYi']:8.2f}億(Δ{item['aumDayDeltaYi'] or 0:+6.2f}) "
+                f"| 股{holdings['stockWeightSum']:5.2f}% 期{holdings['futuresNetSum']:+6.2f}% "
+                f"選{holdings['optionsNetSum']:+6.2f}% 現{cash_s} | {holdings['date']}"
             )
         elif code in prev_funds:
             preserved = dict(prev_funds[code])
-            preserved["aumYi"] = item["aumYi"]
-            preserved["aumRank"] = item["aumRank"]
-            preserved["nav"] = item["nav"]
-            preserved["issuer"] = item["issuer"]
+            for k in (
+                "aumYi", "aumPrevYi", "aumDayDeltaYi", "aumBasis", "aumRank",
+                "units", "unitChange", "netFlowYi", "nav", "navPrev", "navDate", "navTime", "issuer",
+            ):
+                preserved[k] = item[k]
             funds_out[code] = preserved
             fallback_funds.append(code)
-            print(f"      [FALLBACK] {code} kept previous snapshot ({preserved.get('date')})")
+            print(f"      [FALLBACK] {code} kept previous holdings ({preserved.get('date')})")
         else:
             funds_out[code] = {
                 **item,
@@ -644,15 +782,24 @@ def main() -> int:
                 "complete": False,
                 "stocks": [],
                 "stockWeightSum": 0.0,
+                "futures": [],
+                "futuresLongSum": 0.0,
+                "futuresShortSum": 0.0,
+                "futuresNetSum": 0.0,
+                "options": [],
+                "optionsNetSum": 0.0,
+                "otherPositions": [],
+                "otherPositionsSum": 0.0,
                 "derivatives": [],
                 "derivativesSum": 0.0,
-                "cashOrOther": 0.0,
+                "cashPct": None,
+                "cashSource": "",
                 "source": "待補",
                 "url": item.get("issuerUrl", ""),
             }
             fallback_funds.append(code)
             print(f"      [MISS] {code} no holdings found")
-        time.sleep(0.2)
+        time.sleep(0.15)
 
     print("[4/5] Fetching daily closing quotes (TWSE MI_INDEX/OpenAPI + TPEx) ...")
     all_quotes = fetch_quotes(session)
@@ -665,6 +812,9 @@ def main() -> int:
     filtered_returns = {k: v for k, v in all_quotes["returns"].items() if k in held_tickers}
     filtered_prices = {k: v for k, v in all_quotes["prices"].items() if k in held_tickers}
     filtered_markets = {k: v for k, v in all_quotes["markets"].items() if k in held_tickers}
+    filtered_excluded = {
+        k: v for k, v in all_quotes["excludedReasons"].items() if k in held_tickers
+    }
 
     if not filtered_prices and prev.get("quotes"):
         quotes_out = prev["quotes"]
@@ -677,6 +827,7 @@ def main() -> int:
             "returns": filtered_returns,
             "prices": filtered_prices,
             "markets": filtered_markets,
+            "excludedReasons": filtered_excluded,
         }
 
     ranking_dates = [f.get("rankingDate", "") for f in funds_out.values() if f.get("rankingDate")]
@@ -715,7 +866,7 @@ def main() -> int:
     print(
         f"\nDone! Wrote {SNAPSHOT_PATH} ({size_kb:.1f} KB) — "
         f"{snapshot['stats']['completeCount']}/{snapshot['stats']['totalFunds']} complete, "
-        f"{snapshot['stats']['issuerCount']} issuers, "
+        f"{len(filtered_excluded)} ex-div stocks tagged, "
         f"TWSE={quotes_out.get('twseDate')} TPEx={quotes_out.get('tpexDate')}."
     )
     return 0

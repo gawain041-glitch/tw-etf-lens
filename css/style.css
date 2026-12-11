@@ -22,6 +22,9 @@
   --deriv-bg: #fef3dc;
   --deriv-ink: #8f4f00;
   --deriv-bar: linear-gradient(90deg, #c97a16, #eba034);
+  --opt-bg: #f5e9f9;
+  --opt-ink: #72218c;
+  --opt-bar: linear-gradient(90deg, #8b3aa6, #b565cf);
   --radius: 1rem;
   --radius-sm: 0.625rem;
 }
@@ -471,6 +474,11 @@ summary:focus-visible {
   color: var(--deriv-ink);
 }
 
+.badge-option {
+  background: var(--opt-bg);
+  color: var(--opt-ink);
+}
+
 .badge-custom {
   background: #f5eafa;
   color: #6c2a8a;
@@ -634,7 +642,7 @@ summary:focus-visible {
 
 .bar-row {
   display: grid;
-  grid-template-columns: 9.5rem 1fr 4.4rem;
+  grid-template-columns: 11.5rem 1fr 4.8rem;
   align-items: center;
   gap: 0.65rem;
   font-size: 0.86rem;
@@ -642,7 +650,7 @@ summary:focus-visible {
 
 @media (max-width: 520px) {
   .bar-row {
-    grid-template-columns: 7rem 1fr 3.8rem;
+    grid-template-columns: 7.5rem 1fr 4rem;
     font-size: 0.82rem;
   }
 }
@@ -669,6 +677,28 @@ summary:focus-visible {
 
 .bar-fill-deriv {
   background: var(--deriv-bar);
+}
+
+.bar-fill-option {
+  background: var(--opt-bar);
+}
+
+.issuer-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.issuer-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.5rem;
+  background: #f4f8f7;
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
 }
 
 .bar-val {

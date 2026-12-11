@@ -1,7 +1,11 @@
 ﻿<#
 .SYNOPSIS
-    台股 ETF 持股透視 & 競品觀測站 — Windows 免安裝環境本機更新腳本 (PowerShell 5.1+)
-    支援：投信維度 (issuer)、上市櫃分市場行情日 (MI_INDEX + TPEx)、每日歷史快照歸檔 (data/history/)。
+    台股 ETF 持股透視 & 競品觀測站 — Windows 本機更新腳本 (PowerShell 5.1+)
+    包含：
+    - 規模採用當日單位數 × 當日預估淨值 (f)，並計算同源前日規模 (c-d)×h 與單日淨申贖 (d×f)
+    - 完整擷取現股(含股數)、期貨多空(含無尾碼個股期貨)、選擇權(含負權重賣出買權)與公告現金(Basic0007)
+    - 上市(MI_INDEX)/上櫃(TPEx) 分市場收盤日與除權息標記 (excludedReasons)
+    - 自動歸檔 data/history/YYYY-MM-DD.json 與 index.json
 #>
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -45,30 +49,15 @@ $IssuerDomains = @(
 )
 
 $IssuerPrefixes = @(
-    @("元大", "元大投信"),
-    @("國泰", "國泰投信"),
-    @("群益", "群益投信"),
-    @("富邦", "富邦投信"),
-    @("統一", "統一投信"),
-    @("凱基", "凱基投信"),
-    @("中國信託", "中國信託投信"),
-    @("中信", "中國信託投信"),
-    @("大華銀", "大華銀投信"),
-    @("大華", "大華銀投信"),
-    @("復華", "復華投信"),
-    @("野村", "野村投信"),
-    @("永豐", "永豐投信"),
-    @("第一金", "第一金投信"),
-    @("兆豐", "兆豐投信"),
-    @("台新", "台新投信"),
-    @("新光", "新光投信"),
-    @("安聯", "安聯投信"),
-    @("摩根", "摩根投信"),
-    @("聯博", "聯博投信"),
-    @("富蘭克林華美", "富蘭克林華美投信"),
-    @("玉山", "玉山投信"),
-    @("施羅德", "施羅德投信"),
-    @("保德信", "保德信投信")
+    @("元大", "元大投信"), @("國泰", "國泰投信"), @("群益", "群益投信"),
+    @("富邦", "富邦投信"), @("統一", "統一投信"), @("凱基", "凱基投信"),
+    @("中國信託", "中國信託投信"), @("中信", "中國信託投信"),
+    @("大華銀", "大華銀投信"), @("大華", "大華銀投信"),
+    @("復華", "復華投信"), @("野村", "野村投信"), @("永豐", "永豐投信"),
+    @("第一金", "第一金投信"), @("兆豐", "兆豐投信"), @("台新", "台新投信"),
+    @("新光", "新光投信"), @("安聯", "安聯投信"), @("摩根", "摩根投信"),
+    @("聯博", "聯博投信"), @("富蘭克林華美", "富蘭克林華美投信"),
+    @("玉山", "玉山投信"), @("施羅德", "施羅德投信"), @("保德信", "保德信投信")
 )
 
 function Resolve-Issuer([string]$issuerUrl, [string]$name, [string]$fullName = "") {
@@ -134,11 +123,8 @@ function Escape-JsonString([string]$s) {
             13 { [void]$sb.Append('\r') }
             9  { [void]$sb.Append('\t') }
             default {
-                if ([int]$ch -lt 32) {
-                    [void]$sb.Append(('\u{0:x4}' -f [int]$ch))
-                } else {
-                    [void]$sb.Append($ch)
-                }
+                if ([int]$ch -lt 32) { [void]$sb.Append(('\u{0:x4}' -f [int]$ch)) }
+                else { [void]$sb.Append($ch) }
             }
         }
     }
@@ -170,12 +156,43 @@ function ConvertTo-PureJson($obj) {
     return Escape-JsonString ([string]$obj)
 }
 
-# Load previous snapshot for safe fallback
+function Fetch-MoneyDjCash([string]$code, [string]$suffix) {
+    $url = "https://www.moneydj.com/ETF/X/Basic/Basic0007.xdjhtm?etfid=$code.$suffix"
+    try {
+        $html = Get-Utf8String $url
+    } catch {
+        return $null
+    }
+    $tbls = [regex]::Matches($html, '<table[^>]*>.*?</table>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+    foreach ($t in $tbls) {
+        if ($t.Value -notmatch '現金' -or $t.Value -notmatch '比例') { continue }
+        $trs = [regex]::Matches($t.Value, '<tr[^>]*>(.*?)</tr>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+        foreach ($tr in $trs) {
+            $cells = [regex]::Matches($tr.Groups[1].Value, '<t[dh][^>]*>(.*?)</t[dh]>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+            $vals = @()
+            foreach ($c in $cells) {
+                $vals += ($c.Groups[1].Value -replace '<[^>]+>', '' -replace '&nbsp;', ' ' -replace '\s+', ' ').Trim()
+            }
+            for ($i = 0; $i -lt $vals.Count; $i++) {
+                if ($vals[$i] -eq '現金') {
+                    for ($j = $vals.Count - 1; $j -gt $i; $j--) {
+                        $v = Parse-DoubleOrNull $vals[$j]
+                        if ($null -ne $v -and $v -ge -50.0 -and $v -le 100.0) {
+                            return [math]::Round($v, 2)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return $null
+}
+
 $prevFunds = @{}
 $prevQuotes = $null
 if (Test-Path $SnapshotPath) {
     try {
-        $prevObj = Get-Content -Path $SnapshotPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $prevObj = [System.IO.File]::ReadAllText($SnapshotPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
         if ($prevObj.funds) {
             foreach ($p in $prevObj.funds.PSObject.Properties) { $prevFunds[$p.Name] = $p.Value }
         }
@@ -183,7 +200,7 @@ if (Test-Path $SnapshotPath) {
     } catch {}
 }
 
-Write-Host "[1/5] Fetching live ETF AUM from TWSE all_etf.txt ..."
+Write-Host "[1/5] Fetching live ETF AUM, units & net flows from TWSE all_etf.txt ..."
 $allEtf = (Get-Utf8String "https://mis.twse.com.tw/stock/data/all_etf.txt" "https://mis.twse.com.tw/stock/etf_nav.jsp?ex=tse") | ConvertFrom-Json
 $aumMap = @{}
 foreach ($grp in $allEtf.a1) {
@@ -192,18 +209,53 @@ foreach ($grp in $allEtf.a1) {
         $code = "$($m.a)".Trim()
         if (-not $code) { continue }
         $units = Parse-DoubleOrNull $m.c
-        $nav = Parse-DoubleOrNull $m.h
-        if ($null -eq $nav) { $nav = Parse-DoubleOrNull $m.f }
+        if ($null -eq $units) { $units = 0.0 }
+        $unitChange = Parse-DoubleOrNull $m.d
+        $estNav = Parse-DoubleOrNull $m.f
+        $prevNav = Parse-DoubleOrNull $m.h
         $price = Parse-DoubleOrNull $m.e
-        $aumYi = if ($units -gt 0 -and $nav -gt 0) { [math]::Round(($units * $nav) / 1e8, 2) } else { 0.0 }
+        $navDate = Convert-RocToIso $m.i
+        $navTime = "$($m.j)".Trim()
+
+        $navUsed = 0.0
+        $aumBasis = "無淨值資料"
+        if ($null -ne $estNav -and $estNav -gt 0) {
+            $navUsed = $estNav
+            $aumBasis = if ($navDate) { "當日單位數×預估淨值 ($navDate)" } else { "當日單位數×預估淨值" }
+        } elseif ($null -ne $prevNav -and $prevNav -gt 0) {
+            $navUsed = $prevNav
+            $aumBasis = "當日單位數×前日淨值 (待公告當日淨值)"
+        }
+
+        $aumYi = if ($units -gt 0 -and $navUsed -gt 0) { [math]::Round(($units * $navUsed) / 1e8, 2) } else { 0.0 }
+        $netFlowYi = if ($null -ne $unitChange -and $navUsed -gt 0) { [math]::Round(($unitChange * $navUsed) / 1e8, 2) } else { $null }
+        $aumPrevYi = $null
+        $aumDayDeltaYi = $null
+        if ($null -ne $unitChange -and $null -ne $prevNav -and $prevNav -gt 0 -and $units -gt 0) {
+            $prevUnits = $units - $unitChange
+            if ($prevUnits -gt 0) {
+                $aumPrevYi = [math]::Round(($prevUnits * $prevNav) / 1e8, 2)
+                if ($aumYi -gt 0) { $aumDayDeltaYi = [math]::Round($aumYi - $aumPrevYi, 2) }
+            }
+        }
+
         $aumMap[$code] = [ordered]@{
-            code      = $code
-            name      = Clean-EtfName $m.b
-            aumYi     = $aumYi
-            nav       = if ($null -ne $nav) { [math]::Round($nav, 4) } else { $null }
-            price     = if ($null -ne $price) { [math]::Round($price, 2) } else { $null }
-            date      = Convert-RocToIso $m.i
-            issuerUrl = $refUrl
+            code          = $code
+            name          = Clean-EtfName $m.b
+            aumYi         = $aumYi
+            aumPrevYi     = $aumPrevYi
+            aumDayDeltaYi = $aumDayDeltaYi
+            aumBasis      = $aumBasis
+            units         = [long][math]::Round($units)
+            unitChange    = if ($null -ne $unitChange) { [long][math]::Round($unitChange) } else { $null }
+            netFlowYi     = $netFlowYi
+            nav           = if ($navUsed -gt 0) { [math]::Round($navUsed, 4) } else { $null }
+            navPrev       = if ($null -ne $prevNav -and $prevNav -gt 0) { [math]::Round($prevNav, 4) } else { $null }
+            navDate       = $navDate
+            navTime       = $navTime
+            price         = if ($null -ne $price) { [math]::Round($price, 2) } else { $null }
+            date          = $navDate
+            issuerUrl     = $refUrl
         }
     }
 }
@@ -239,17 +291,26 @@ foreach ($item in $t187) {
     $finalName = if ($shortName) { $shortName } else { $ai.name }
     $finalFull = if ($fullName) { $fullName } else { $finalName }
     $candidates += [PSCustomObject]@{
-        code        = $code
-        name        = $finalName
-        fullName    = $finalFull
-        issuer      = Resolve-Issuer $ai.issuerUrl $finalName $finalFull
-        indexName   = $indexName
-        strategy    = $strategy
-        market      = "上市"
-        aumYi       = $ai.aumYi
-        nav         = $ai.nav
-        rankingDate = $ai.date
-        issuerUrl   = $ai.issuerUrl
+        code          = $code
+        name          = $finalName
+        fullName      = $finalFull
+        issuer        = Resolve-Issuer $ai.issuerUrl $finalName $finalFull
+        indexName     = $indexName
+        strategy      = $strategy
+        market        = "上市"
+        aumYi         = $ai.aumYi
+        aumPrevYi     = $ai.aumPrevYi
+        aumDayDeltaYi = $ai.aumDayDeltaYi
+        aumBasis      = $ai.aumBasis
+        units         = $ai.units
+        unitChange    = $ai.unitChange
+        netFlowYi     = $ai.netFlowYi
+        nav           = $ai.nav
+        navPrev       = $ai.navPrev
+        navDate       = $ai.navDate
+        navTime       = $ai.navTime
+        rankingDate   = $ai.date
+        issuerUrl     = $ai.issuerUrl
     }
 }
 
@@ -261,24 +322,33 @@ foreach ($code in $aumMap.Keys) {
     if (($ai.name -replace '中國信託', '') -match $OverseasRegex) { continue }
     if ($ai.name -notmatch $DomesticNameRegex) { continue }
     $candidates += [PSCustomObject]@{
-        code        = $code
-        name        = $ai.name
-        fullName    = $ai.name
-        issuer      = Resolve-Issuer $ai.issuerUrl $ai.name $ai.name
-        indexName   = ""
-        strategy    = if ($code -match 'A$') { "主動式" } else { "被動式" }
-        market      = "上櫃"
-        aumYi       = $ai.aumYi
-        nav         = $ai.nav
-        rankingDate = $ai.date
-        issuerUrl   = $ai.issuerUrl
+        code          = $code
+        name          = $ai.name
+        fullName      = $ai.name
+        issuer        = Resolve-Issuer $ai.issuerUrl $ai.name $ai.name
+        indexName     = ""
+        strategy      = if ($code -match 'A$') { "主動式" } else { "被動式" }
+        market        = "上櫃"
+        aumYi         = $ai.aumYi
+        aumPrevYi     = $ai.aumPrevYi
+        aumDayDeltaYi = $ai.aumDayDeltaYi
+        aumBasis      = $ai.aumBasis
+        units         = $ai.units
+        unitChange    = $ai.unitChange
+        netFlowYi     = $ai.netFlowYi
+        nav           = $ai.nav
+        navPrev       = $ai.navPrev
+        navDate       = $ai.navDate
+        navTime       = $ai.navTime
+        rankingDate   = $ai.date
+        issuerUrl     = $ai.issuerUrl
     }
 }
 
 $topEtfs = $candidates | Sort-Object aumYi -Descending | Select-Object -First $TopN
 Write-Host "      Selected Top $($topEtfs.Count) domestic Taiwan equity ETFs by AUM"
 
-Write-Host "[3/5] Fetching complete daily holdings & futures for Top $TopN ETFs ..."
+Write-Host "[3/5] Fetching complete daily holdings, futures, options & cash for Top $TopN ETFs ..."
 $fundsOut = [ordered]@{}
 $updatedCount = 0
 $fallbackFunds = @()
@@ -312,7 +382,9 @@ foreach ($item in $topEtfs) {
         if (-not $targetHtml) { continue }
 
         $stocks = New-Object System.Collections.ArrayList
-        $derivatives = New-Object System.Collections.ArrayList
+        $futures = New-Object System.Collections.ArrayList
+        $options = New-Object System.Collections.ArrayList
+        $otherPos = New-Object System.Collections.ArrayList
         $seenTicker = @{}
 
         $trMatches = [regex]::Matches($targetHtml, '<tr[^>]*>(.*?)</tr>', [System.Text.RegularExpressions.RegexOptions]::Singleline)
@@ -321,23 +393,36 @@ foreach ($item in $topEtfs) {
             if ($tdMatches.Count -lt 2) { continue }
             $nameCell = ($tdMatches[0].Groups[1].Value -replace '<[^>]+>', '' -replace '&nbsp;', ' ' -replace '\s+', ' ').Trim()
             $wtText = ($tdMatches[1].Groups[1].Value -replace '<[^>]+>', '' -replace '&nbsp;', ' ').Trim()
+            $qtyText = if ($tdMatches.Count -ge 3) { ($tdMatches[2].Groups[1].Value -replace '<[^>]+>', '' -replace '&nbsp;', ' ').Trim() } else { "" }
             $wt = Parse-DoubleOrNull $wtText
-            if ($null -eq $wt -or $wt -lt 0) { continue }
+            $qtyD = Parse-DoubleOrNull $qtyText
+            $qtyNum = if ($null -ne $qtyD) { [long][math]::Round($qtyD) } else { $null }
+            if (-not $nameCell -or $null -eq $wt -or [math]::Abs($wt) -lt 1e-9) { continue }
 
             if ($nameCell -match '^(.+?)\(([A-Z0-9]+)\.(TW|TWO|TF)\)$') {
                 $secName = $matches[1].Trim()
                 $ticker = $matches[2].Trim()
                 $mkt = $matches[3].Trim()
                 if ($mkt -eq 'TF') {
-                    if ($wt -gt 0) {
-                        [void]$derivatives.Add([PSCustomObject]@{ t = $ticker; n = $secName; w = [math]::Round($wt, 4) })
+                    if ($secName -match '選擇權|買權|賣權') {
+                        [void]$options.Add([PSCustomObject]@{ t = $ticker; n = $secName; w = [math]::Round($wt, 4); q = $qtyNum })
+                    } else {
+                        [void]$futures.Add([PSCustomObject]@{ t = $ticker; n = $secName; w = [math]::Round($wt, 4); q = $qtyNum })
                     }
                 } else {
                     if ($seenTicker.ContainsKey($ticker)) { continue }
                     $seenTicker[$ticker] = $true
                     if ($wt -gt 0) {
-                        [void]$stocks.Add([PSCustomObject]@{ t = $ticker; n = $secName; w = [math]::Round($wt, 4) })
+                        [void]$stocks.Add([PSCustomObject]@{ t = $ticker; n = $secName; w = [math]::Round($wt, 4); q = $qtyNum })
                     }
+                }
+            } else {
+                if ($nameCell -match '選擇權|買權|賣權') {
+                    [void]$options.Add([PSCustomObject]@{ t = "OPT:$nameCell"; n = $nameCell; w = [math]::Round($wt, 4); q = $qtyNum })
+                } elseif ($nameCell -match '期貨|期') {
+                    [void]$futures.Add([PSCustomObject]@{ t = "FUT:$nameCell"; n = $nameCell; w = [math]::Round($wt, 4); q = $qtyNum })
+                } else {
+                    [void]$otherPos.Add([PSCustomObject]@{ t = "OTH:$nameCell"; n = $nameCell; w = [math]::Round($wt, 4); q = $qtyNum })
                 }
             }
         }
@@ -348,41 +433,81 @@ foreach ($item in $topEtfs) {
             $stockSumRaw = 0.0
             foreach ($so in $sortedStockObjs) {
                 $stockSumRaw += $so.w
-                [void]$cleanStocks.Add([object[]]@([string]$so.t, [string]$so.n, [double]$so.w))
+                [void]$cleanStocks.Add([object[]]@([string]$so.t, [string]$so.n, [double]$so.w, $so.q))
             }
-            $sortedDerivObjs = @($derivatives | Sort-Object w -Descending)
-            $cleanDerivs = New-Object System.Collections.ArrayList
-            $derivSumRaw = 0.0
-            foreach ($do in $sortedDerivObjs) {
-                $derivSumRaw += $do.w
-                [void]$cleanDerivs.Add([object[]]@([string]$do.t, [string]$do.n, [double]$do.w))
+
+            $sortedFutObjs = @($futures | Sort-Object { [math]::Abs($_.w) } -Descending)
+            $cleanFutures = New-Object System.Collections.ArrayList
+            $futLongRaw = 0.0; $futShortRaw = 0.0
+            foreach ($fo in $sortedFutObjs) {
+                if ($fo.w -gt 0) { $futLongRaw += $fo.w } else { $futShortRaw += $fo.w }
+                [void]$cleanFutures.Add([object[]]@([string]$fo.t, [string]$fo.n, [double]$fo.w, $fo.q))
             }
+
+            $sortedOptObjs = @($options | Sort-Object { [math]::Abs($_.w) } -Descending)
+            $cleanOptions = New-Object System.Collections.ArrayList
+            $optNetRaw = 0.0
+            foreach ($oo in $sortedOptObjs) {
+                $optNetRaw += $oo.w
+                [void]$cleanOptions.Add([object[]]@([string]$oo.t, [string]$oo.n, [double]$oo.w, $oo.q))
+            }
+
+            $cleanOthers = New-Object System.Collections.ArrayList
+            $otherRaw = 0.0
+            foreach ($ot in $otherPos) {
+                $otherRaw += $ot.w
+                [void]$cleanOthers.Add([object[]]@([string]$ot.t, [string]$ot.n, [double]$ot.w, $ot.q))
+            }
+
             $stockSum = [math]::Round($stockSumRaw, 2)
-            $derivSum = [math]::Round($derivSumRaw, 2)
-            $cashOther = [math]::Round([math]::Max(0.0, 100.0 - $stockSum - $derivSum), 2)
+            $futLong = [math]::Round($futLongRaw, 2)
+            $futShort = [math]::Round($futShortRaw, 2)
+            $futNet = [math]::Round($futLongRaw + $futShortRaw, 2)
+            $optNet = [math]::Round($optNetRaw, 2)
+            $otherSum = [math]::Round($otherRaw, 2)
+
+            $cashPct = Fetch-MoneyDjCash $code $suffix
 
             $parsed = [ordered]@{
-                code           = [string]$code
-                name           = [string]$item.name
-                fullName       = [string]$item.fullName
-                issuer         = [string]$item.issuer
-                indexName      = [string]$item.indexName
-                strategy       = [string]$item.strategy
-                market         = [string]$item.market
-                aumYi          = [double]$item.aumYi
-                aumRank        = [int]$rank
-                nav            = $item.nav
-                rankingDate    = [string]$item.rankingDate
-                issuerUrl      = [string]$item.issuerUrl
-                date           = [string]$asOf
-                complete       = [bool]($stockSum -ge 65.0 -and $cleanStocks.Count -ge 15)
-                stocks         = $cleanStocks
-                stockWeightSum = [double]$stockSum
-                derivatives    = $cleanDerivs
-                derivativesSum = [double]$derivSum
-                cashOrOther    = [double]$cashOther
-                source         = "MoneyDJ 全部持股 / 投信每日申報"
-                url            = [string]$url
+                code              = [string]$code
+                name              = [string]$item.name
+                fullName          = [string]$item.fullName
+                issuer            = [string]$item.issuer
+                indexName         = [string]$item.indexName
+                strategy          = [string]$item.strategy
+                market            = [string]$item.market
+                aumYi             = [double]$item.aumYi
+                aumPrevYi         = $item.aumPrevYi
+                aumDayDeltaYi     = $item.aumDayDeltaYi
+                aumBasis          = [string]$item.aumBasis
+                aumRank           = [int]$rank
+                units             = $item.units
+                unitChange        = $item.unitChange
+                netFlowYi         = $item.netFlowYi
+                nav               = $item.nav
+                navPrev           = $item.navPrev
+                navDate           = [string]$item.navDate
+                navTime           = [string]$item.navTime
+                rankingDate       = [string]$item.rankingDate
+                issuerUrl         = [string]$item.issuerUrl
+                date              = [string]$asOf
+                complete          = [bool]($stockSum -ge 65.0 -and $cleanStocks.Count -ge 15)
+                stocks            = $cleanStocks
+                stockWeightSum    = [double]$stockSum
+                futures           = $cleanFutures
+                futuresLongSum    = [double]$futLong
+                futuresShortSum   = [double]$futShort
+                futuresNetSum     = [double]$futNet
+                options           = $cleanOptions
+                optionsNetSum     = [double]$optNet
+                otherPositions    = $cleanOthers
+                otherPositionsSum = [double]$otherSum
+                derivatives       = $cleanFutures
+                derivativesSum    = [double]$futNet
+                cashPct           = $cashPct
+                cashSource        = if ($null -ne $cashPct) { "MoneyDJ 資產配置表" } else { "" }
+                source            = "MoneyDJ 全部持股 / 投信每日申報"
+                url               = [string]$url
             }
             break
         }
@@ -392,7 +517,9 @@ foreach ($item in $topEtfs) {
         $fundsOut[$code] = $parsed
         $updatedCount++
         foreach ($s in $parsed.stocks) { $heldTickers[$s[0]] = $true }
-        Write-Host ("      [OK] #{0:D2} {1,-6} {2,-6} {3,-12} AUM={4,8:F2}億 | 股{5,5:F2}% 期{6,5:F2}% | {7}" -f $rank, $code, $item.issuer, $item.name, $item.aumYi, $parsed.stockWeightSum, $parsed.derivativesSum, $parsed.date)
+        $cashDisp = if ($null -ne $parsed.cashPct) { ("{0:F2}%" -f $parsed.cashPct) } else { "未揭露" }
+        $dDisp = if ($null -ne $parsed.aumDayDeltaYi) { ("{0:+0.00;-0.00;0.00}" -f $parsed.aumDayDeltaYi) } else { "N/A" }
+        Write-Host ("      [OK] #{0:D2} {1,-6} {2,-6} AUM={3,8:F2}億(Δ{4}) | 股{5,5:F2}% 期{6:+0.00;-0.00;0.00}% 選{7:+0.00;-0.00;0.00}% 現{8} | {9}" -f $rank, $code, $item.issuer, $item.aumYi, $dDisp, $parsed.stockWeightSum, $parsed.futuresNetSum, $parsed.optionsNetSum, $cashDisp, $parsed.date)
     } elseif ($prevFunds.ContainsKey($code)) {
         $fundsOut[$code] = $prevFunds[$code]
         foreach ($s in $prevFunds[$code].stocks) { $heldTickers[$s[0]] = $true }
@@ -402,15 +529,15 @@ foreach ($item in $topEtfs) {
         $fallbackFunds += $code
         Write-Host "      [MISS] $code no holdings found"
     }
-    Start-Sleep -Milliseconds 180
+    Start-Sleep -Milliseconds 120
 }
 
 Write-Host "[4/5] Fetching daily closing quotes (TWSE MI_INDEX/OpenAPI + TPEx) ..."
 $twseDate = ""
 $twseReturns = [ordered]@{}
 $twsePrices = [ordered]@{}
+$twseExcluded = [ordered]@{}
 
-# Primary TWSE source: official RWD MI_INDEX (updates same trading day)
 try {
     $mi = (Get-Utf8String "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json") | ConvertFrom-Json
     if ($mi.stat -eq "OK") {
@@ -432,19 +559,22 @@ try {
                 $twsePrices[$c] = [math]::Round($close, 2)
                 $signTxt = ("$($row[9])" -replace '<[^>]+>', '').Trim()
                 $diffVal = Parse-DoubleOrNull $row[10]
-                if ($signTxt -match '[Xx]' -or $null -eq $diffVal) { continue }
+                if ($signTxt -match '[Xx]') {
+                    $twseExcluded[$c] = "除權息"
+                    continue
+                }
+                if ($null -eq $diffVal) { continue }
                 $signedChg = if ($signTxt -match '-') { -[math]::Abs($diffVal) } elseif ($signTxt -match '\+') { [math]::Abs($diffVal) } else { 0.0 }
                 $prevP = $close - $signedChg
                 if ($prevP -gt 0) { $twseReturns[$c] = [math]::Round(($signedChg / $prevP) * 100.0, 4) }
             }
-            Write-Host "      TWSE MI_INDEX loaded: $($twsePrices.Count) held stocks ($twseDate)"
+            Write-Host "      TWSE MI_INDEX loaded: $($twsePrices.Count) held stocks ($twseDate), $($twseExcluded.Count) ex-div"
         }
     }
 } catch {
     Write-Warning "TWSE MI_INDEX fetch failed: $($_.Exception.Message)"
 }
 
-# Fallback/check TWSE OpenAPI STOCK_DAY_ALL if newer or MI_INDEX failed
 try {
     $twseRows = (Get-Utf8String "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL") | ConvertFrom-Json
     $oaDate = ""
@@ -455,13 +585,19 @@ try {
         $twseDate = $oaDate
         $twseReturns = [ordered]@{}
         $twsePrices = [ordered]@{}
+        $twseExcluded = [ordered]@{}
         foreach ($row in $twseRows) {
             $c = "$($row.Code)".Trim()
             if (-not $heldTickers.ContainsKey($c)) { continue }
             $close = Parse-DoubleOrNull $row.ClosingPrice
-            $chg = Parse-DoubleOrNull $row.Change
+            $rawChg = "$($row.Change)".Trim()
             if ($null -ne $close -and $close -gt 0) {
                 $twsePrices[$c] = [math]::Round($close, 2)
+                if ($rawChg -match '^[Xx]') {
+                    $twseExcluded[$c] = "除權息"
+                    continue
+                }
+                $chg = Parse-DoubleOrNull $rawChg
                 if ($null -ne $chg) {
                     $prevP = $close - $chg
                     if ($prevP -gt 0) { $twseReturns[$c] = [math]::Round(($chg / $prevP) * 100.0, 4) }
@@ -477,10 +613,12 @@ try {
 $returns = [ordered]@{}
 $prices = [ordered]@{}
 $markets = [ordered]@{}
+$excludedReasons = [ordered]@{}
 foreach ($k in $twsePrices.Keys) {
     $prices[$k] = $twsePrices[$k]
     $markets[$k] = "TWSE"
     if ($twseReturns.Contains($k)) { $returns[$k] = $twseReturns[$k] }
+    if ($twseExcluded.Contains($k)) { $excludedReasons[$k] = $twseExcluded[$k] }
 }
 
 $tpexDate = ""
@@ -492,11 +630,16 @@ try {
         if (-not $tpexDate -and $row.Date) { $tpexDate = Convert-RocToIso $row.Date }
         if (-not $heldTickers.ContainsKey($c) -or $prices.Contains($c)) { continue }
         $close = Parse-DoubleOrNull $row.Close
-        $chg = Parse-DoubleOrNull $row.Change
+        $rawChg = "$($row.Change)".Trim()
         if ($null -ne $close -and $close -gt 0) {
             $prices[$c] = [math]::Round($close, 2)
             $markets[$c] = "TPEx"
             $tpexCount++
+            if ($rawChg -match '^[Xx]|除') {
+                $excludedReasons[$c] = "除權息"
+                continue
+            }
+            $chg = Parse-DoubleOrNull $rawChg
             if ($null -ne $chg) {
                 $prevP = $close - $chg
                 if ($prevP -gt 0) { $returns[$c] = [math]::Round(($chg / $prevP) * 100.0, 4) }
@@ -512,18 +655,19 @@ $quoteDates = @($twseDate, $tpexDate) | Where-Object { $_ } | Sort-Object -Desce
 $datesMatch = [bool]($twseDate -and $tpexDate -and ($twseDate -eq $tpexDate))
 $quotesOut = if ($prices.Count -gt 0) {
     [ordered]@{
-        date       = if ($quoteDates.Count -gt 0) { $quoteDates[0] } else { "" }
-        twseDate   = $twseDate
-        tpexDate   = $tpexDate
-        datesMatch = $datesMatch
-        returns    = $returns
-        prices     = $prices
-        markets    = $markets
+        date            = if ($quoteDates.Count -gt 0) { $quoteDates[0] } else { "" }
+        twseDate        = $twseDate
+        tpexDate        = $tpexDate
+        datesMatch      = $datesMatch
+        returns         = $returns
+        prices          = $prices
+        markets         = $markets
+        excludedReasons = $excludedReasons
     }
 } elseif ($null -ne $prevQuotes) {
     $prevQuotes
 } else {
-    [ordered]@{ date = ""; twseDate = ""; tpexDate = ""; datesMatch = $false; returns = @{}; prices = @{}; markets = @{} }
+    [ordered]@{ date = ""; twseDate = ""; tpexDate = ""; datesMatch = $false; returns = @{}; prices = @{}; markets = @{}; excludedReasons = @{} }
 }
 
 $rankDates = @($fundsOut.Values | ForEach-Object { $_.rankingDate } | Where-Object { $_ } | Sort-Object -Descending)
@@ -610,4 +754,4 @@ $indexObj = [ordered]@{
 [System.IO.File]::WriteAllText($HistoryIndexPath, (ConvertTo-PureJson $indexObj), $utf8NoBom)
 
 $kb = [math]::Round((Get-Item $SnapshotPath).Length / 1024, 1)
-Write-Host "`nDone! Wrote $SnapshotPath ($kb KB) + history/$snapDate.json ($($entries.Count) archived days) — TWSE=$twseDate TPEx=$tpexDate."
+Write-Host "`nDone! Wrote $SnapshotPath ($kb KB) + history/$snapDate.json ($($entries.Count) archived days) — TWSE=$twseDate TPEx=$tpexDate, $($excludedReasons.Count) ex-div."
