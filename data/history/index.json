@@ -1,1 +1,36 @@
-{"updatedAt":"2026-12-11T00:19:52+08:00","latest":"2026-12-10","dates":[{"date":"2026-12-10","rankingDate":"2026-12-10","latestHoldingDate":"2026-12-10","twseDate":"2026-12-10","tpexDate":"2026-12-10","totalAumYi":68348.13,"totalFunds":30,"completeCount":30},{"date":"2026-12-09","rankingDate":"2026-12-09","latestHoldingDate":"2026-12-09","twseDate":"2026-12-08","tpexDate":"2026-12-09","totalAumYi":68343.24,"totalFunds":30,"completeCount":30}]}
+{
+  "updatedAt": "2026-12-11T17:23:19+08:00",
+  "latest": "2026-12-11",
+  "dates": [
+    {
+      "date": "2026-12-11",
+      "rankingDate": "2026-12-11",
+      "latestHoldingDate": "2026-12-11",
+      "twseDate": "2026-12-11",
+      "tpexDate": "",
+      "totalAumYi": 65062.13,
+      "totalFunds": 30,
+      "completeCount": 30
+    },
+    {
+      "date": "2026-12-10",
+      "rankingDate": "2026-12-10",
+      "latestHoldingDate": "2026-12-10",
+      "twseDate": "2026-12-10",
+      "tpexDate": "2026-12-10",
+      "totalAumYi": 68348.13,
+      "totalFunds": 30,
+      "completeCount": 30
+    },
+    {
+      "date": "2026-12-09",
+      "rankingDate": "2026-12-09",
+      "latestHoldingDate": "2026-12-09",
+      "twseDate": "2026-12-08",
+      "tpexDate": "2026-12-09",
+      "totalAumYi": 68343.24,
+      "totalFunds": 30,
+      "completeCount": 30
+    }
+  ]
+}
