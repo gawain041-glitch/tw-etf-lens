@@ -535,22 +535,74 @@ def fetch_moneydj_holdings(
     return None
 
 
+def apply_prev_nav_fallback(
+    item: dict[str, Any], prev_fund: dict[str, Any] | None
+) -> None:
+    """
+    Fix issuer feeds (notably SinoPac / 永豐投信) that overwrite both est_nav (f) and
+    prev_nav (h) with today's NAV after close, which would falsely yield aumDayDeltaYi == 0.
+    When nav == navPrev, fall back to the archived previous trading day's NAV if available;
+    otherwise leave aumDayDeltaYi as None so UI displays '—' instead of a fake 0.0.
+    """
+    nav = item.get("nav")
+    nav_prev = item.get("navPrev")
+    units = item.get("units") or 0
+    unit_change = item.get("unitChange")
+    if nav is None or nav_prev is None or abs(nav - nav_prev) > 1e-6:
+        return
+
+    fallback_prev_nav = None
+    if prev_fund:
+        prev_nav_date = str(prev_fund.get("navDate") or prev_fund.get("rankingDate") or "")
+        curr_nav_date = str(item.get("navDate") or "")
+        cand = parse_float(prev_fund.get("nav"))
+        if cand and cand > 0 and prev_nav_date and curr_nav_date and prev_nav_date < curr_nav_date:
+            fallback_prev_nav = round(cand, 4)
+
+    if fallback_prev_nav is not None and units > 0:
+        prev_units = units - (unit_change or 0)
+        if prev_units > 0:
+            item["navPrev"] = fallback_prev_nav
+            item["aumPrevYi"] = round((prev_units * fallback_prev_nav) / 1e8, 2)
+            item["aumDayDeltaYi"] = round(item["aumYi"] - item["aumPrevYi"], 2)
+            return
+
+    # If feed echoed f == h and no earlier archived NAV is available, avoid distorted delta
+    item["aumPrevYi"] = None
+    item["aumDayDeltaYi"] = None
+
+
 def fetch_twse_mi_index(
     session: requests.Session,
-) -> tuple[str, dict[str, float], dict[str, float], dict[str, str]]:
-    """Fetch same-day TWSE closing quotes + ex-dividend reasons from official RWD MI_INDEX."""
+) -> tuple[str, dict[str, float], dict[str, float], dict[str, str], float | None]:
+    """Fetch same-day TWSE closing quotes, ex-dividend reasons, and TAIEX daily return."""
     url = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json"
     r = session.get(url, timeout=25)
     r.raise_for_status()
     r.encoding = "utf-8"
     payload = r.json()
     if payload.get("stat") != "OK":
-        return "", {}, {}, {}
+        return "", {}, {}, {}, None
 
     iso_date = roc_to_iso(payload.get("date", ""))
     returns: dict[str, float] = {}
     prices: dict[str, float] = {}
     excluded: dict[str, str] = {}
+    taiex_return: float | None = None
+
+    # Extract TAIEX (發行量加權股價指數) daily percentage return from index table
+    for tbl in payload.get("tables", []):
+        for row in tbl.get("data") or []:
+            if len(row) >= 5 and str(row[0] or "").strip() == "發行量加權股價指數":
+                pct_val = parse_float(row[4])
+                sign_txt = re.sub(r"<[^>]+>", "", str(row[2] or "")).strip()
+                if pct_val is not None:
+                    taiex_return = round(
+                        -abs(pct_val) if "-" in sign_txt else abs(pct_val), 4
+                    )
+                break
+        if taiex_return is not None:
+            break
 
     target_rows = None
     for tbl in payload.get("tables", []):
@@ -561,7 +613,7 @@ def fetch_twse_mi_index(
             break
 
     if not target_rows:
-        return "", {}, {}, {}
+        return "", {}, {}, {}, taiex_return
 
     for row in target_rows:
         if len(row) < 11:
@@ -588,7 +640,7 @@ def fetch_twse_mi_index(
         if prev > 0:
             returns[code] = round((signed_change / prev) * 100.0, 4)
 
-    return iso_date, returns, prices, excluded
+    return iso_date, returns, prices, excluded, taiex_return
 
 
 def fetch_twse_openapi_quotes(
@@ -627,12 +679,18 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
     twse_returns: dict[str, float] = {}
     twse_prices: dict[str, float] = {}
     twse_excluded: dict[str, str] = {}
+    taiex_return: float | None = None
 
     try:
-        mi_date, mi_ret, mi_px, mi_exc = fetch_twse_mi_index(session)
+        mi_date, mi_ret, mi_px, mi_exc, mi_taiex = fetch_twse_mi_index(session)
         if mi_px:
-            twse_date, twse_returns, twse_prices, twse_excluded = mi_date, mi_ret, mi_px, mi_exc
-            print(f"      TWSE MI_INDEX loaded: {len(mi_px)} stocks ({mi_date}), {len(mi_exc)} ex-div")
+            twse_date, twse_returns, twse_prices, twse_excluded, taiex_return = (
+                mi_date, mi_ret, mi_px, mi_exc, mi_taiex
+            )
+            print(
+                f"      TWSE MI_INDEX loaded: {len(mi_px)} stocks ({mi_date}), "
+                f"{len(mi_exc)} ex-div, TAIEX={mi_taiex}%"
+            )
     except Exception as exc:
         print(f"[WARN] TWSE MI_INDEX fetch failed: {exc}", file=sys.stderr)
 
@@ -692,6 +750,7 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
         "prices": prices,
         "markets": markets,
         "excludedReasons": excluded_reasons,
+        "taiexReturn": taiex_return,
     }
 
 
@@ -767,6 +826,25 @@ def save_daily_history(snapshot: dict[str, Any]) -> None:
     print(f"      Archived daily history: {day_path.name} ({len(entries)} total archived days)")
 
 
+def load_latest_prior_day_funds(curr_ranking_date: str) -> dict[str, Any]:
+    """Load funds from the most recent archived history file strictly earlier than curr_ranking_date."""
+    if not HISTORY_DIR.exists():
+        return {}
+    date_files = sorted(
+        [p for p in HISTORY_DIR.glob("*.json") if re.match(r"^\d{4}-\d{2}-\d{2}$", p.stem)],
+        key=lambda p: p.stem,
+        reverse=True,
+    )
+    for p in date_files:
+        if not curr_ranking_date or p.stem < curr_ranking_date:
+            try:
+                doc = json.loads(p.read_text(encoding="utf-8"))
+                return doc.get("funds") or {}
+            except Exception:
+                continue
+    return {}
+
+
 def main() -> int:
     prev = load_previous_snapshot()
     prev_funds: dict[str, Any] = prev.get("funds", {})
@@ -779,6 +857,10 @@ def main() -> int:
     print("[2/5] Fetching listed ETF catalog from TWSE t187ap47_L ...")
     twse_meta = fetch_twse_etf_meta(session)
     top_etfs = select_top_domestic_etfs(aum_map, twse_meta, top_n=TOP_N)
+    curr_rank_date = max((x.get("rankingDate") or "" for x in top_etfs), default="")
+    prior_day_funds = load_latest_prior_day_funds(curr_rank_date)
+    for item in top_etfs:
+        apply_prev_nav_fallback(item, prior_day_funds.get(item["code"]) or prev_funds.get(item["code"]))
     print(f"      Selected Top {len(top_etfs)} domestic Taiwan equity ETFs by AUM")
 
     print(f"[3/5] Fetching complete daily holdings, futures, options & cash for Top {len(top_etfs)} ETFs ...")
@@ -862,6 +944,7 @@ def main() -> int:
             "prices": filtered_prices,
             "markets": filtered_markets,
             "excludedReasons": filtered_excluded,
+            "taiexReturn": all_quotes.get("taiexReturn"),
         }
 
     ranking_dates = [f.get("rankingDate", "") for f in funds_out.values() if f.get("rankingDate")]

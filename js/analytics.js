@@ -301,6 +301,19 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
   const totalFuturesValue = futuresHoldings.reduce((s, d) => s + d.value, 0);
   const totalOptionsValue = optionsHoldings.reduce((s, d) => s + d.value, 0);
 
+  // Estimate TAIEX index-futures 1-day return contribution separately (when taiexReturn is available)
+  const taiexReturn =
+    quotes && quotes.taiexReturn !== null && quotes.taiexReturn !== undefined && Number.isFinite(Number(quotes.taiexReturn))
+      ? Number(quotes.taiexReturn)
+      : null;
+  const taiexFuturesWeight = futuresHoldings
+    .filter((d) => /FITX|臺股期貨|台指期貨/i.test(`${d.ticker} ${d.name}`))
+    .reduce((s, d) => s + d.weight, 0);
+  const futuresEstImpact =
+    taiexReturn !== null && Math.abs(taiexFuturesWeight) >= 0.01
+      ? (taiexFuturesWeight * taiexReturn) / 100
+      : null;
+
   // Disclosed cash (only sum when every selected ETF has official disclosed cashPct)
   const allDiscloseCash = posMeta.every(
     (pm) => pm.fund.cashPct !== null && pm.fund.cashPct !== undefined && Number.isFinite(Number(pm.fund.cashPct))
@@ -381,6 +394,9 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
     totalRecordedNet,
     totalFuturesValue,
     totalOptionsValue,
+    taiexReturn,
+    taiexFuturesWeight,
+    futuresEstImpact,
     totalDisclosedCashWeight,
     quotedWeightSum,
     totalReturnImpact: hasAnyQuote ? totalReturnImpact : null,
@@ -403,8 +419,11 @@ export function aggregateByIssuer(officialFunds, prevOfficialFunds = null) {
   const list = Object.values(officialFunds || {});
   const totalTopAum = list.reduce((s, f) => s + (Number(f.aumYi) || 0), 0);
 
+  const prevFundsCount = prevOfficialFunds ? Object.keys(prevOfficialFunds).length : 0;
+  const universeSizeChanged = Boolean(prevOfficialFunds && prevFundsCount !== list.length);
+
   const prevByIssuer = new Map();
-  if (prevOfficialFunds) {
+  if (prevOfficialFunds && !universeSizeChanged) {
     for (const f of Object.values(prevOfficialFunds)) {
       const iss = f.issuer || "其他投信";
       prevByIssuer.set(iss, (prevByIssuer.get(iss) || 0) + (Number(f.aumYi) || 0));
@@ -467,7 +486,13 @@ export function aggregateByIssuer(officialFunds, prevOfficialFunds = null) {
   });
 
   rows.sort((a, b) => b.totalAumYi - a.totalAumYi);
-  return { totalTopAum: Number(totalTopAum.toFixed(2)), issuers: rows };
+  return {
+    totalTopAum: Number(totalTopAum.toFixed(2)),
+    totalFundsCount: list.length,
+    prevFundsCount,
+    universeSizeChanged,
+    issuers: rows,
+  };
 }
 
 /**

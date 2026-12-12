@@ -360,6 +360,42 @@ foreach ($code in $aumMap.Keys) {
 }
 
 $topEtfs = $candidates | Sort-Object aumYi -Descending | Select-Object -First $TopN
+# Fix issuer feeds (e.g. SinoPac) that echo today's NAV into navPrev (f == h): fall back to archived prior day NAV
+$currRankDate = (@($topEtfs | ForEach-Object { $_.rankingDate } | Where-Object { $_ } | Sort-Object -Descending) | Select-Object -First 1)
+$priorDayFunds = @{}
+if (Test-Path $HistoryDir) {
+    $priorFiles = @(Get-ChildItem -Path $HistoryDir -Filter "*.json" -File | Where-Object { $_.BaseName -match '^\d{4}-\d{2}-\d{2}$' -and (-not $currRankDate -or $_.BaseName -lt $currRankDate) } | Sort-Object BaseName -Descending)
+    if ($priorFiles.Count -gt 0) {
+        try {
+            $pDoc = [System.IO.File]::ReadAllText($priorFiles[0].FullName, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+            foreach ($fp in $pDoc.funds.PSObject.Properties) { $priorDayFunds[$fp.Name] = $fp.Value }
+        } catch {}
+    }
+}
+foreach ($it in $topEtfs) {
+    if ($null -ne $it.nav -and $null -ne $it.navPrev -and [math]::Abs($it.nav - $it.navPrev) -le 1e-6) {
+        $pf = if ($priorDayFunds.ContainsKey($it.code)) { $priorDayFunds[$it.code] } elseif ($prevFunds.ContainsKey($it.code)) { $prevFunds[$it.code] } else { $null }
+        $fbNav = $null
+        if ($null -ne $pf) {
+            $pfDate = if ($pf.navDate) { "$($pf.navDate)" } else { "$($pf.rankingDate)" }
+            $cand = Parse-DoubleOrNull $pf.nav
+            if ($null -ne $cand -and $cand -gt 0 -and $pfDate -and $it.navDate -and $pfDate -lt $it.navDate) {
+                $fbNav = [math]::Round($cand, 4)
+            }
+        }
+        if ($null -ne $fbNav -and $it.units -gt 0) {
+            $prevUnits = $it.units - $(if ($null -ne $it.unitChange) { $it.unitChange } else { 0 })
+            if ($prevUnits -gt 0) {
+                $it.navPrev = $fbNav
+                $it.aumPrevYi = [math]::Round(($prevUnits * $fbNav) / 1e8, 2)
+                $it.aumDayDeltaYi = [math]::Round($it.aumYi - $it.aumPrevYi, 2)
+                continue
+            }
+        }
+        $it.aumPrevYi = $null
+        $it.aumDayDeltaYi = $null
+    }
+}
 Write-Host "      Selected Top $($topEtfs.Count) domestic Taiwan equity ETFs by AUM"
 
 Write-Host "[3/5] Fetching complete daily holdings, futures, options & cash for Top $TopN ETFs ..."
@@ -558,11 +594,26 @@ $twseDate = ""
 $twseReturns = [ordered]@{}
 $twsePrices = [ordered]@{}
 $twseExcluded = [ordered]@{}
+$taiexReturn = $null
 
 try {
     $mi = (Get-Utf8String "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json") | ConvertFrom-Json
     if ($mi.stat -eq "OK") {
         $miDate = Convert-RocToIso $mi.date
+        foreach ($tbl in $mi.tables) {
+            if (-not $tbl.data) { continue }
+            foreach ($r in $tbl.data) {
+                if ($r.Count -ge 5 -and ("$($r[0])").Trim() -eq "發行量加權股價指數") {
+                    $pctVal = Parse-DoubleOrNull $r[4]
+                    $sTxt = ("$($r[2])" -replace '<[^>]+>', '').Trim()
+                    if ($null -ne $pctVal) {
+                        $taiexReturn = [math]::Round($(if ($sTxt -match '-') { -[math]::Abs($pctVal) } else { [math]::Abs($pctVal) }), 4)
+                    }
+                    break
+                }
+            }
+            if ($null -ne $taiexReturn) { break }
+        }
         $targetData = $null
         foreach ($tbl in $mi.tables) {
             if ($tbl.data -and $tbl.data.Count -gt 500 -and ($tbl.fields -contains "證券代號")) {
@@ -684,6 +735,7 @@ $quotesOut = if ($prices.Count -gt 0) {
         prices          = $prices
         markets         = $markets
         excludedReasons = $excludedReasons
+        taiexReturn     = $taiexReturn
     }
 } elseif ($null -ne $prevQuotes) {
     $prevQuotes

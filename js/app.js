@@ -324,7 +324,8 @@ function renderHeaderAndFilters() {
     sel.innerHTML = dates
       .map((d, idx) => {
         const key = idx === 0 ? "latest" : d.date;
-        const label = idx === 0 ? `最新快照 ${d.date}` : `歷史快照 ${d.date}`;
+        const cntText = d.totalFunds ? `（${d.totalFunds} 檔）` : "";
+        const label = idx === 0 ? `最新快照 ${d.date}${cntText}` : `歷史快照 ${d.date}${cntText}`;
         return `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`;
       })
       .join("");
@@ -367,7 +368,8 @@ function renderHeaderAndFilters() {
   const sampleFund = getSortedOfficialFunds()[0];
   const basisNote = sampleFund && sampleFund.aumBasis ? `規模口徑：${sampleFund.aumBasis}` : "";
   const quoteText = formatQuoteDateSummary(snap.quotes);
-  $("universeMeta").textContent = [basisNote, quoteText].filter(Boolean).join(" · ");
+  const flowNote = "淨申贖無基數成交或次日入帳時顯示 0 張";
+  $("universeMeta").textContent = [basisNote, quoteText, flowNote].filter(Boolean).join(" · ");
 }
 
 function renderChoices() {
@@ -616,6 +618,16 @@ function renderAnalysis() {
       text: `各檔 ETF 持股基準日不同（${analysis.holdingDates[0]} ～ ${analysis.holdingDates[analysis.holdingDates.length - 1]}），因各投信公告時間略有差異，試算以各自最新已揭露明細為準。`,
     });
   }
+  if (Math.abs(analysis.taiexFuturesWeight) >= 0.5) {
+    notices.push({
+      warn: false,
+      text: `期貨穿透提醒：台指期部位（${fmtSignedPct(analysis.taiexFuturesWeight)}）為大盤指數曝險，未拆算灌入台積電等個股現股權重；若評估大盤權值股之合成曝險請一併留意${
+        Math.abs(analysis.totalOptionsNet) >= 0.05
+          ? "（本組合同時持有賣出選擇權，非線性 Delta 亦會抵銷部分上行曝險）"
+          : ""
+      }。`,
+    });
+  }
   if (Math.abs(analysis.totalOptionsNet) >= 0.05) {
     notices.push({
       warn: false,
@@ -685,13 +697,21 @@ function renderAnalysis() {
       .join("、");
     excludedNote = `（${topExcl}）`;
   }
+  const futEstHtml =
+    analysis.futuresEstImpact !== null
+      ? ` · 台指期估算 <span class="${signClass(analysis.futuresEstImpact)}">${fmtSignedPct(
+          analysis.futuresEstImpact,
+          2,
+          " pp"
+        )}</span>（依加權指數 ${fmtSignedPct(analysis.taiexReturn)}，未計基差與選擇權 Delta）`
+      : "";
   const impactHtml =
     analysis.totalReturnImpact !== null
       ? `單日現股價格貢獻估算 <span class="${signClass(analysis.totalReturnImpact)}">${fmtSignedPct(
           analysis.totalReturnImpact,
           2,
           " 個百分點"
-        )}</span> · 已計入 ${fmtPct(analysis.quotedWeightSum)}${escapeHtml(excludedNote)}`
+        )}</span> · 已計入 ${fmtPct(analysis.quotedWeightSum)}${escapeHtml(excludedNote)}${futEstHtml}`
       : "暫無現股收盤漲跌資料";
   $("holdingsMeta").innerHTML = `${impactHtml}${quoteSummary ? ` · ${escapeHtml(quoteSummary)}` : ""}`;
 
@@ -1071,14 +1091,17 @@ function renderLookupView() {
 
 function renderUniverseView() {
   const prevOfficial = state.prevSnapshot ? state.prevSnapshot.funds : null;
-  const { totalTopAum, issuers } = aggregateByIssuer(state.officialFunds, prevOfficial);
+  const { totalTopAum, totalFundsCount, prevFundsCount, universeSizeChanged, issuers } =
+    aggregateByIssuer(state.officialFunds, prevOfficial);
 
   const sampleFund = getSortedOfficialFunds()[0];
   const basisLabel = sampleFund && sampleFund.aumBasis ? sampleFund.aumBasis : "當日單位數×淨值";
-  const totalOfficialCount = Object.keys(state.officialFunds).length;
-  $("universeHeading").textContent = `AUM 前 ${totalOfficialCount} 大台股股票型 ETF（官方快照）`;
+  const countWarn = universeSizeChanged
+    ? `；註：前日快照僅收錄 ${prevFundsCount} 檔（當日為 ${totalFundsCount} 檔），單日規模變動採各檔同源淨值重算，惟兩日合計總規模不可直接跨日相減`
+    : "";
+  $("universeHeading").textContent = `全台股股票型 ETF 規模排行（現收錄 ${totalFundsCount} 檔，上限 100 檔）`;
   $("issuerShareMeta").textContent =
-    `官方收錄 ${totalOfficialCount} 檔合計規模 ${totalTopAum.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億元 · 共 ${issuers.length} 家投信（口徑：${basisLabel}；單日規模變動以同源前後日淨值重算）`;
+    `官方收錄 ${totalFundsCount} 檔合計規模 ${totalTopAum.toLocaleString("zh-TW", { maximumFractionDigits: 1 })} 億元 · 共 ${issuers.length} 家投信（口徑：${basisLabel}${countWarn}）`;
 
   $("resetIssuerFilterBtn").classList.toggle("hidden", state.universeIssuerFilter === "all");
 

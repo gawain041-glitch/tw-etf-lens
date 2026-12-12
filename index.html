@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>台股ETF 持股透視與競品觀測站｜AUM 前 100 大每日更新</title>
+  <title>台股ETF 持股透視與競品觀測站｜全台股股票型 ETF 每日更新</title>
   <meta name="description" content="輸入你的台股 ETF 持股金額，透視現股、期貨多空與選擇權已收錄部位、上市櫃分日報酬貢獻、ETF 重疊率，並提供投信規模淨申贖與每日持股異動觀測。">
   <link rel="stylesheet" href="./css/style.css">
 </head>
@@ -35,7 +35,7 @@
     <section id="view-portfolio">
       <div class="hero">
         <h1>我到底買了哪些公司與衍生品部位？</h1>
-        <p class="hero-sub">收錄台股 AUM 前 100 大（近乎全市場台股股票型）ETF 每日現股、期貨多空與選擇權明細，拆解已收錄部位曝險、上市櫃分日報酬貢獻與現股重疊率。</p>
+        <p class="hero-sub">收錄全台股股票型 ETF（上限 100 檔，涵蓋上市櫃主動與被動台股 ETF）每日現股、期貨多空與選擇權明細，拆解已收錄部位曝險、上市櫃分日報酬貢獻與現股重疊率。</p>
       </div>
 
       <!-- Portfolio Builder Panel -->
@@ -180,7 +180,7 @@
             本網站為純靜態網頁，資料由 GitHub Actions 於每個工作日台北時間 <strong>15:30</strong> 與 <strong>20:00</strong> 自動抓取並歸檔：
           </p>
           <ul>
-            <li><strong>基金規模與淨申贖</strong>：採用證交所 <code>all_etf.txt</code> 當日已發行單位數（<code>c</code>）× 當日預估淨值（<code>f</code>）估算當日規模；同源前日規模以 <code>(c − d) × h</code> 重算，並另列受益單位淨增減（<code>d</code>）與淨申贖估算（億元）。</li>
+            <li><strong>基金規模與淨申贖</strong>：採用證交所 <code>all_etf.txt</code> 當日已發行單位數（<code>c</code>）× 當日預估淨值（<code>f</code>）估算當日規模；同源前日規模以 <code>(c − d) × h</code> 重算（若投信回傳 <code>f = h</code> 則回退至本機前一日歸檔淨值，避免誤顯示 0）。淨申贖以當日單位數變動 <code>d</code> 計算，當日無初級市場申贖基數成交或投信採次日入帳時會顯示 0 張。</li>
             <li><strong>現股、期貨多空、選擇權與公告現金</strong>：完整收錄 MoneyDJ 全部持股頁中的現股（含股數）、期貨多空（含個股期貨）、選擇權（含賣出買權負權重），現金則直接取自資產配置表，未揭露者誠實標示「未揭露」不反推假造。</li>
             <li><strong>上市／上櫃收盤行情</strong>：優先採證交所 <code>MI_INDEX</code>（備援 <code>STOCK_DAY_ALL</code>）與櫃買 OpenAPI，兩市場行情日不同時分別標註，並明確標出除權息（<code>X</code>）未計入原因。</li>
             <li><strong>每日歷史快照</strong>：自動歸檔 <code>data/history/YYYY-MM-DD.json</code>（保留近 60 個交易日），異動比對嚴格使用各檔 ETF 自己的真實持股基準日。</li>
@@ -231,7 +231,7 @@
     <section id="view-universe" class="hidden">
       <div class="hero">
         <h1>競品觀測站：投信市佔、規模淨申贖與持股異動</h1>
-        <p class="hero-sub">所有競品榜單與投信統計均嚴格讀取官方快照（不受本機自訂匯入影響），追蹤前 100 大台股 ETF 規模變動、單日淨申贖（吸金能力）與各檔真實持股基準日異動。</p>
+        <p class="hero-sub">所有競品榜單與投信統計均嚴格讀取官方快照（不受本機自訂匯入影響），追蹤全台股股票型 ETF 規模變動、單日淨申贖（吸金能力）與各檔真實持股基準日異動。</p>
       </div>
 
       <!-- Issuer Market Share Panel -->
@@ -268,7 +268,7 @@
       <section class="panel" aria-labelledby="universeHeading">
         <div class="panel-head">
           <div>
-            <h2 id="universeHeading" class="panel-title">AUM 前 100 大台股股票型 ETF（官方快照）</h2>
+            <h2 id="universeHeading" class="panel-title">全台股股票型 ETF 規模排行（官方快照）</h2>
             <p id="universeMeta" class="panel-sub"></p>
           </div>
           <div class="btn-group">
