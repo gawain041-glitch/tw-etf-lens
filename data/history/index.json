@@ -1,16 +1,16 @@
 {
-  "updatedAt": "2026-12-17T16:21:32+08:00",
+  "updatedAt": "2026-12-17T20:34:55+08:00",
   "latest": "2026-12-17",
   "dates": [
     {
       "date": "2026-12-17",
       "rankingDate": "2026-12-17",
-      "latestHoldingDate": "2026-12-16",
+      "latestHoldingDate": "2026-12-17",
       "twseDate": "2026-12-17",
       "tpexDate": "",
-      "totalAumYi": 70804.62,
-      "totalFunds": 89,
-      "completeCount": 88
+      "totalAumYi": 70591.32,
+      "totalFunds": 86,
+      "completeCount": 85
     },
     {
       "date": "2026-12-16",
