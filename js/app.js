@@ -120,7 +120,10 @@ function signClass(val) {
 }
 
 function formatQuoteDateSummary(quotes) {
-  return `上市行情 ${quotes?.twseDate || "缺資料"} · 上櫃行情 ${quotes?.tpexDate || "缺資料"}`;
+  const carried = [...new Set(Object.values(quotes?.carried || {}).map(([, date]) => date))].sort();
+  const carriedSpan = carried.length > 1 ? `${carried[0]} 至 ${carried.at(-1)}` : carried[0];
+  const tpex = quotes?.tpexDate || (carriedSpan ? `當日未取得，沿用 ${carriedSpan} 收盤價` : "缺資料");
+  return `上市行情 ${quotes?.twseDate || "缺資料"} · 上櫃行情 ${tpex}`;
 }
 
 let toastTimer = null;
@@ -739,7 +742,8 @@ function renderAnalysis() {
   const holdings = analysis.positions.map(p=>`${p.code} 持股日 ${p.fund.date || "待核"}`).join(" · ");
   const gapLines = gaps.slice().sort((a,b)=>Number(b.quoteGap)-Number(a.quoteGap)).map(x=>`${x.ticker} ${x.name} · ${x.marketLabel}${x.marketReferenceDate ? "（市場別參考 "+x.marketReferenceDate+"）":""} · ${fmtPct(x.weight)} · ${x.reason}`);
   const mismatch = gaps.length - analysis.quoteGapCount;
-  const sourceNote = gaps.some(x=>x.marketReferenceDate) ? "。部分市場別參考先前快照，未沿用舊行情" : "";
+  const sourceNote = gaps.some(x=>x.carriedDate) ? "。沿用的收盤價只供查閱，不計入漲跌與價格貢獻"
+    : gaps.some(x=>x.marketReferenceDate) ? "。部分市場別參考先前快照，未沿用舊行情" : "";
   const futEstHtml =
     analysis.futuresEstImpact !== null
       ? ` · 台指期估算 <span class="${signClass(analysis.futuresEstImpact)}">${fmtSignedPct(
@@ -828,7 +832,7 @@ function renderHoldingsTable(analysis) {
       const marketLabel = h.marketLabel || "";
       const mktTag =
         !h.isDerivative && marketLabel
-          ? `<div class="mkt-tag">${escapeHtml(marketLabel)} ${h.quoteDate ? escapeHtml(shortDate(h.quoteDate)) : "行情待核"}</div>`
+          ? `<div class="mkt-tag">${escapeHtml(marketLabel)} ${h.quoteDate ? escapeHtml(shortDate(h.quoteDate)) : h.carriedDate ? "當日行情未取得" : "行情待核"}</div>`
           : "";
 
       const retCell = h.isDerivative
@@ -1063,7 +1067,8 @@ function renderLookupView() {
         ? quotes.returns[m.ticker]
         : null;
       const price = quotes.prices?.[m.ticker];
-      const mkt = quotes.markets?.[m.ticker] || state.marketReference?.markets?.[m.ticker];
+      const [carriedPrice, carriedDate] = quotes.carried?.[m.ticker] || [];
+      const mkt = quotes.markets?.[m.ticker] || (carriedDate ? "TPEx" : "") || state.marketReference?.markets?.[m.ticker];
       const exclReason = quotes.excludedReasons?.[m.ticker];
       const mktDate = mkt === "TWSE" ? quotes.twseDate : mkt === "TPEx" ? quotes.tpexDate : quotes.date;
       const mktLabel = mkt === "TWSE" ? "上市" : mkt === "TPEx" ? "上櫃" : "";
@@ -1105,6 +1110,8 @@ function renderLookupView() {
               ? ` (<span class="${signClass(ret)}">${fmtSignedPct(ret)}</span>)`
               : ` (${escapeHtml(exclReason || "無比價")})`
           }${mktDate ? ` · ${mktDate}` : ""}`
+        : carriedDate
+        ? ` · 上櫃當日收盤未取得，沿用 ${escapeHtml(carriedDate)} 收盤 ${carriedPrice}`
         : ` · ${mktLabel || "市場待核"}收盤行情未取得${!quotes.markets?.[m.ticker] && mktLabel ? "（市場別參考 "+escapeHtml(state.marketReference.date)+"）" : ""}`;
 
       return `<section class="panel">

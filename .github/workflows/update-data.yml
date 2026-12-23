@@ -20,7 +20,8 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    # 櫃買逾時會每隔 3 分鐘重試，最多 3 次
+    timeout-minutes: 45
     outputs:
       quality: ${{ steps.ingest.outputs.quality }}
       changed: ${{ steps.save.outputs.changed }}

@@ -10,6 +10,11 @@ import otc
 from issuer_sync import sync_issuers, PCF
 from event_sync import sync_events
 
+TPEX_GAP = '上櫃當日收盤未取得'
+TPEX_FAILED = '上櫃來源本次抓取失敗'
+UNPRICED = '持股缺收盤 '
+UNVERIFIED = '漲跌無法核對 '
+
 def positive(v):
     return type(v) in (float,int) and math.isfinite(v) and v>0
 
@@ -50,6 +55,48 @@ def retain_catalog(items, previous, day):
         row['aumRank']=i
     return missing
 
+def carry(current, history):
+    """Without a TPEx session, keep each last known close under its own date.
+
+    These stay out of prices and returns, so no calculation can mix trading dates.
+    """
+    q=current['quotes']
+    day=current['rankingDate']
+    q.pop('carried',None)
+    if q.get('tpexDate')==day:
+        return
+    wanted=held(current)-q['prices'].keys()
+    found={}
+    for path in sorted(Path(history).glob('????-??-??.json'),reverse=True):
+        if not wanted:
+            break
+        if path.stem>=day:
+            continue
+        old=json.loads(path.read_text('utf8'))['quotes']
+        if old.get('tpexDate')!=path.stem:
+            continue
+        for code in sorted(wanted):
+            if old['markets'].get(code)=='TPEx' and positive(old['prices'].get(code)):
+                found[code]=[old['prices'][code],path.stem]
+        wanted-=found.keys()
+    if found:
+        q['carried']=dict(sorted(found.items()))
+
+def quote_notes(doc):
+    q=doc['quotes']
+    carried=q.get('carried') or {}
+    notes=[]
+    if carried:
+        days=sorted({when for _,when in carried.values()})
+        notes.append(f"{TPEX_GAP}，{len(carried)} 檔另列 {' 至 '.join(dict.fromkeys([days[0],days[-1]]))} 收盤價供參考")
+    unpriced=sorted(held(doc)-q['prices'].keys()-carried.keys())
+    if unpriced:
+        notes.append(UNPRICED+','.join(unpriced))
+    unknown=[c for c,v in q['excludedReasons'].items() if v!='除權息' and c in q['prices']]
+    if unknown:
+        notes.append(UNVERIFIED+','.join(unknown))
+    return notes
+
 def health(doc,evidence):
     q=doc['quotes']
     day=doc['rankingDate']
@@ -57,26 +104,27 @@ def health(doc,evidence):
     reasons=[]
     if not stamp(day) or not codes:
         raise ValueError('基準日或持股缺漏')
-    for tag in ['twseDate','tpexDate','date']:
+    carried=q.get('carried') or {}
+    late=bool(carried) and not q.get('tpexDate')
+    for tag in ['twseDate','date'] if late else ['twseDate','tpexDate','date']:
         if q.get(tag)!=day:
             raise ValueError(tag+' 缺漏或日期不符 '+str(q.get(tag)))
-    if not q.get('datesMatch') or set(q['prices'])!=set(q['markets']) or not q['prices'].keys()<=codes:
+    if carried and not late or bool(q.get('datesMatch'))==late or set(q['prices'])!=set(q['markets']) or not q['prices'].keys()<=codes:
         raise ValueError('市場或行情欄位不符')
-    if set(q['markets'].values())!={'TWSE','TPEx'}:
+    if set(q['markets'].values())!=({'TWSE'} if late else {'TWSE','TPEx'}):
         raise ValueError('實際報價未涵蓋兩個市場')
+    for code,(price,when) in carried.items():
+        if code not in codes or code in q['prices'] or not positive(price) or not stamp(when) or when>=day:
+            raise ValueError('沿用收盤價異常 '+code)
     if not q['returns'].keys()<=q['prices'].keys() or q['returns'].keys()&q['excludedReasons'].keys():
         raise ValueError('報酬與除權息標記矛盾')
     for code,v in q['prices'].items():
         if not positive(v) or not (code in q['returns'] and math.isfinite(q['returns'][code]) or q['excludedReasons'].get(code)):
             raise ValueError('收盤或漲跌異常 '+code)
-    if len(q['prices'])<len(codes)*.95:
+    if len(q['prices'])+len(carried)<len(codes)*.95:
         raise ValueError('無收盤價持股超過 5%，停止更新')
     missing=sorted(codes-q['prices'].keys())
-    if missing:
-        reasons.append('持股缺收盤 '+','.join(missing))
-    unknown=[c for c,v in q['excludedReasons'].items() if v!='除權息' and c in q['prices']]
-    if unknown:
-        reasons.append('漲跌無法核對 '+','.join(unknown))
+    reasons.extend(quote_notes(doc))
     stale=[c for c,f in doc['funds'].items() if f.get('date')!=day]
     if stale:
         reasons.append(f'{len(stale)} 檔持股日尚未對齊')
@@ -151,6 +199,7 @@ def guard(current, previous, today):
 def refresh(session, current, previous, today, research_path, prices, source):
     warnings=guard(current,previous,today)
     data=json.loads(research_path.read_text('utf-8'))
+    carry(current,research_path.parent/'history')
     # Abort before modifying any files if a market is missing.
     health(current,data)
     scope={code for code,f in current["funds"].items() if f["market"]=="上市"}
@@ -188,6 +237,12 @@ def repair(session, directory, *, limit=3):
             n=otc.append_quotes(snap,values,source,day)
             if not n or len(snap['quotes']['prices'])<len(held(snap))*.95:
                 raise ValueError('補價不足或無可補資料')
+            report=snap.get('quality')
+            if report:
+                report['missing']=sorted(held(snap)-snap['quotes']['prices'].keys())
+                outdated=(TPEX_GAP,TPEX_FAILED,UNPRICED,UNVERIFIED)
+                report['warnings']=quote_notes(snap)+[w for w in report['warnings'] if not w.startswith(outdated)]
+                report['status']='partial' if report['warnings'] else 'complete'
             write(path,snap)
             if day==index["latest"]:
                 write(directory/'snapshot.json',snap)

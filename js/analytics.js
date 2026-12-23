@@ -226,9 +226,11 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
     const price = Number.isFinite(pricesMap[entry.ticker]) && pricesMap[entry.ticker] > 0 ? pricesMap[entry.ticker] : null;
     const market = marketsMap[entry.ticker] || "";
     const referenceMarket = options.marketReference?.markets?.[entry.ticker];
-    const displayMarket = market || referenceMarket || "";
+    // During a TPEx outage the last close is shown under its own date and never enters a calculation.
+    const [carriedPrice, carriedDate] = (!price && quotes?.carried?.[entry.ticker]) || [null, ""];
+    const displayMarket = market || (carriedDate ? "TPEx" : referenceMarket) || "";
     const marketLabel = displayMarket === "TWSE" ? "上市" : displayMarket === "TPEx" ? "上櫃" : "市場待核";
-    const marketReferenceDate = !market && referenceMarket ? options.marketReference.date : "";
+    const marketReferenceDate = !market && !carriedDate && referenceMarket ? options.marketReference.date : "";
     const quoteDate =
       market === "TWSE"
         ? twseDate
@@ -237,7 +239,8 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
         : "";
     const holdingDates = [...entry.holdingDates];
     const quoteGap = excludedReasonsMap[entry.ticker] ||
-      (!validDate(quoteDate) ? "缺當日行情或市場日期"
+      (carriedDate ? `缺當日行情，沿用 ${carriedDate} 收盤價 ${carriedPrice}`
+        : !validDate(quoteDate) ? "缺當日行情或市場日期"
         : quotes?.date && quotes.date !== quoteDate ? "行情非本快照日"
         : !price ? "缺收盤價" : ret === null ? "無比價／除權息" : "");
     const excludeReason = quoteGap || (holdingDates.some(d=>d!==quoteDate) ? "持股日與行情日不符" : "");
@@ -254,7 +257,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
         name: entry.name,
         weight: entry.weight,
         reason: excludeReason,
-        marketLabel, marketReferenceDate, holdingDates, quoteGap:Boolean(quoteGap),
+        marketLabel, marketReferenceDate, carriedDate, holdingDates, quoteGap:Boolean(quoteGap),
       });
     }
 
@@ -286,6 +289,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
       returnPct: ret,
       excludeReason,
       price,
+      carriedPrice, carriedDate,
       market,
       marketLabel, marketReferenceDate, holdingDates,
       quoteDate,

@@ -57,6 +57,20 @@ test('以合成行情模擬 00961 部分上櫃缺值，市場別可用歷史資�
  assert.equal(a.stockHoldings.filter(x=>Number.isFinite(x.returnPct)).length,1);
  assert.equal(a.excludedHoldings.length,4);
 });
+test('上櫃停擺時另列最近收盤價並標明日期，不計入漲跌、貢獻與估值',async()=>{
+ const {analyzePortfolio,normalizeSnapshot,reverseLookupStock}=await import('../js/analytics.js');
+ const q={date,twseDate:date,tpexDate:'',markets:{'2330':'TWSE'},returns:{'2330':1},prices:{'2330':100},carried:{'3260':[48.5,old]}};
+ const a=analyzePortfolio(positions,funds(),q,{marketReference:{date:old,markets:{'3260':'TPEx'}}});
+ const row=a.stockHoldings.find(r=>r.ticker==='3260');
+ assert.deepEqual([row.price,row.returnPct,row.impact,row.quoteDate,row.marketLabel,row.marketReferenceDate],[null,null,null,'','上櫃','']);
+ assert.deepEqual([row.carriedPrice,row.carriedDate],[48.5,old]);
+ assert.equal(row.excludeReason,'缺當日行情，沿用 '+old+' 收盤價 48.5');
+ assert.equal(a.totalReturnImpact,null);
+ assert.equal(a.quoteGapWeight,20);
+ const s=normalizeSnapshot({rankingDate:date,funds:funds(),quotes:q,stats:{}},{facts:[]});
+ assert.deepEqual(s.funds['00961'].prices,{'2330':100});
+ assert.equal(reverseLookupStock('3260',s.funds)[0].holders[0].holdingValueYi,null);
+});
 test('研究核對日、行情日及持股日分開，逐日來源優先，缺資料仍為待核',()=>{
  const f=funds();f['00961'].date=old;
  const s={[date]:{rankingDate:date,funds:f,quotes:{twseDate:date,tpexDate:''}}};
@@ -99,4 +113,9 @@ test('模擬前端載入、個股明細及 CSV。持股日和行情日分開，�
  const csv=await download.text();
  assert.match(csv,/持股基準日,市場別參考日/);
  assert.match(csv,/3260[^\n]*缺當日行情[^\n]*2026-12-22,2026-12-22/);
+ data[date].quotes.carried={'3260':[48.5,old]};
+ await vm.runInNewContext(script,{...env},{timeout:3000});
+ assert(nodes.get('universeMeta').textContent.includes('上櫃行情 當日未取得，沿用 '+old+' 收盤價'),nodes.get('universeMeta').textContent);
+ assert(nodes.get('holdingsMeta').innerHTML.includes('沿用的收盤價只供查閱，不計入漲跌與價格貢獻'));
+ assert(nodes.get('holdingsBody').innerHTML.includes('沿用 '+old+' 收盤價 48.5'),nodes.get('holdingsBody').innerHTML);
 });
