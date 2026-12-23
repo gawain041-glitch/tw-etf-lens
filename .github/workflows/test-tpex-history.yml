@@ -1,0 +1,20 @@
+name: Validate TPEx historical closing data
+on:
+  push:
+    branches: [fix/etf-data-quality-20261223]
+    paths:
+      - .github/workflows/test-tpex-history.yml
+      - tests/verify_tpex_history.py
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r scripts/requirements.txt
+      - name: Validate official dates and match closing prices to recorded positions
+        run: python tests/verify_tpex_history.py
