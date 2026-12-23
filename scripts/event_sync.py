@@ -8,7 +8,8 @@ API = "https://openapi.twse.com.tw/v1/exchangeReport/"
 RWD = "https://www.twse.com.tw/rwd/zh/"
 CAL = RWD + "afterTrading/FMTQIK?response=json"
 DIV = API + "TWT48U_ALL"
-SPLIT = RWD + "announcement/TWTC9U?response=json"
+SPLIT = RWD + "split/TWTC9U?response=json"
+SPLIT_WEB = "https://www.twse.com.tw/zh/ETFortune/split"
 MARKET = RWD + "afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date="
 ETF = re.compile(r"00\d{2,4}[A-Z]?")
 
@@ -141,8 +142,37 @@ def _check_market(session, days, events):
     return urls
 
 
+def _split_html(session, target):
+    from bs4 import BeautifulSoup
+    from email.utils import parsedate_to_datetime
+    from datetime import timezone
+    r=session.get(SPLIT_WEB,timeout=20)
+    r.raise_for_status()
+    _require(r.url.rstrip("/")==SPLIT_WEB, "分割來源異常")
+    sent=parsedate_to_datetime(r.headers["Date"]).astimezone(timezone(timedelta(hours=8)))
+    _require(sent.date().isoformat()==target,"分割清單回應非當日")
+    doc=BeautifulSoup(r.content.decode('utf-8-sig'),"html.parser")
+    rows=[]
+    for table in doc.select("table"):
+        if "恢復買賣日期" not in table.get_text() or "ETF代號" not in table.get_text():
+            continue
+        for tr in table.select("tr"):
+            vals=[cell.get_text(strip=True) for cell in tr.select("th,td")]
+            if vals:
+                rows.append(vals)
+    _require(len(rows)>1,"分割備援清單缺漏")
+    return {"date":target,"stat":"OK","fields":rows[0],"data":rows[1:]}
+
 def _splits(session, old, target):
-    p = _get(session, SPLIT)
+    source=SPLIT
+    try:
+        p = _get(session, SPLIT)
+    except Exception:
+        p = _split_html(session, target)
+        source=SPLIT_WEB
+    if isinstance(p,dict) and p.get("stat")=="OK" and not p.get("date"):
+        p = _split_html(session,target)
+        source=SPLIT_WEB
     cols, rows = _table(p, "ETF 分割預告")
     _require(_date(p.get("date", "")) == target, "分割預告日期不符")
     _require("分割" in "".join(cols), "非分割清單")
@@ -157,7 +187,7 @@ def _splits(session, old, target):
         _require(ETF.fullmatch(code) and start <= resume, "分割紀錄異常")
         # Current JS treats every covered day as split=false. Stop before crossing a split.
         _require(resume <= old or start > target, code + " 分割期間須另核單位")
-    return len(rows)
+    return len(rows),source
 
 
 def sync_events(session, evidence, date):
@@ -173,14 +203,14 @@ def sync_events(session, evidence, date):
         table = {(r["code"], r["date"]): r for r in evidence["events"]}
         _require(len(table) == len(evidence["events"]), "原始公告重複")
         events = _dividends(session, old, target, days, table)
-        n_splits = _splits(session, old, target)
+        n_splits,split_source = _splits(session, old, target)
         market_refs = _check_market(session, days, events)
         for row in events:
             k = row["code"], row["date"]
             if k not in table or table[k]["amountStatus"] != "確定":
                 table[k] = row
         audit = {"after": old, "through": target, "sessions": days, "calendar": refs, "market": market_refs,
-                 "dividends": DIV, "dividendCount": len(events), "split": SPLIT, "splitRows": n_splits}
+                 "dividends": DIV, "dividendCount": len(events), "split": split_source, "splitRows": n_splits}
         updated = dict(events=sorted(table.values(), key=lambda e: e["date"], reverse=True),
                        dates=dates + days, through=target, eventChecks=[*evidence.get("eventChecks", []), audit])
     except Exception as exc:
