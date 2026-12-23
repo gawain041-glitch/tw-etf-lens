@@ -64,7 +64,7 @@ def parse_pcf(code,content,date):
         section=re.search(r"(?:實物|現金)申購買回清單公告|(?:Cash|Inkind)Creation/RedemptionPCF",text,re.I)
         if not section:
             raise ValueError("元大公告未載入")
-        text=text[section.end():]
+        text=re.split(r"基金權重|投資區域|每(?:現金|實物)申購單位之受益權單位數",text[section.end():],maxsplit=1)[0]
         aum=one(rf"(?:基金淨資產價值|FundNetAssetValue)(?:\(元\))?{M}({I})","淨資產")
         posted=_day(one(rf"(?:公告日期|AnnounceDate):({D})","公告日期"))
         units=one(rf"(?:已發行受益權單位總數|TotalOutstandingShares)({I})","單位總數")
