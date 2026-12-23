@@ -8,15 +8,18 @@ s.headers["User-Agent"]="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/5
 snapshot=json.loads(Path('data/history/2026-12-23.json').read_text('utf8'))
 watched=[code for code,f in snapshot['funds'].items() if f['market']=='上市']
 data={'dates':['2026-12-22'],'through':'2026-12-22','events':[],'facts':[],'quote':{}}
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
+s.mount("https://",HTTPAdapter(max_retries=Retry(total=3,backoff_factor=1)))
 events=event_sync.sync_events(s,data,'2026-12-23',watched)
 print("EVENT-TEST",events,data.get('eventChecks'))
 print('PCF status',issuer_sync.sync_issuers(s,data,'2026-12-23',{}))
 print("PCF-OBSERVED",json.dumps(data['facts'],ensure_ascii=False))
 if len(data['facts'])<4:
     from bs4 import BeautifulSoup
-    url=issuer_sync.PCF['0050']
+    url=issuer_sync.PCF['00713']
     r=s.get(url,timeout=20)
     soup=BeautifulSoup(r.content.decode("utf-8-sig"),"html.parser")
     for t in soup.select("script,style,noscript"):t.decompose()
-    print("PCF-fields",r.url.split('?')[0],soup.get_text(" ",strip=True)[:620])
+    print("PCF-fields",r.url.split('?')[0],soup.get_text(" ",strip=True)[:915])
 assert events['updated'] and any(x['code']=='00907' and x['amount']==0.268 for x in data['events'])
