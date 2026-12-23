@@ -1,41 +1,22 @@
-"""Read-only verification of official dated reports using data from the deployed archive."""
-import json,sys,time,re,requests
+"""Smoke test against published TWSE and issuer data. Never writes output."""
+import json,sys,requests,time
 from pathlib import Path
-sys.path.insert(0,'scripts')
-import event_sync, issuer_sync
+sys.path.insert(0,"scripts")
+import event_sync,issuer_sync
 s=requests.Session()
-s.headers["User-Agent"]="Mozilla/5.0 (compatible; ETF-Holdings-Data-Check/1.0)"
-for d in ("20261209","20261216"):
-    r=s.get(event_sync.MARKET+d,timeout=30)
-    r.raise_for_status()
-    m=r.json()
-    assert m['stat']=='OK' and m['date']==d
-    t=next(t for t in m["tables"] if "證券代號" in (t.get("fields") or []) and "收盤價" in t["fields"])
-    print("TWSE-FIELDS",t["fields"])
-    if d=="20261209":
-        dates=json.loads(Path("data/history/2026-12-09.json").read_text("utf8"))
-        keys={k for k,v in dates['quotes']['markets'].items() if v=='TWSE'}
-        out={}
-        for row in t["data"]:
-            if row[0].strip() in keys:
-                out[row[0].strip()]=[row[8],re.sub("<[^>]+>","",row[9]).strip(),row[10]]
-        print("TWSE",d,len(out),sorted(keys-set(out)))
-        for i in range(0,len(out),10):
-            print("TWSE-CHECK",json.dumps(dict(list(out.items())[i:i+10]),ensure_ascii=False,separators=(",",":")))
-        for tab in m["tables"]:
-            for row in tab.get('data',[]):
-                if str(row[0]).strip()=='發行量加權股價指數':
-                    print('TAIEX',row[:5])
-    else:
-        print("TWSE 6957", [row[:11] for row in t["data"] if row[0].strip()=='6957'])
-    time.sleep(1)
-try:
-    print('Split format',str(s.get(event_sync.SPLIT,timeout=15).text)[:600])
-except Exception as exc:
-    print(type(exc).__name__)
+s.headers["User-Agent"]="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+snapshot=json.loads(Path('data/history/2026-12-23.json').read_text('utf8'))
+watched=[code for code,f in snapshot['funds'].items() if f['market']=='上市']
 data={'dates':['2026-12-22'],'through':'2026-12-22','events':[],'facts':[],'quote':{}}
-events=event_sync.sync_events(s,data,'2026-12-23')
-print('EVENT-TEST',events, data.get("eventChecks"))
+events=event_sync.sync_events(s,data,'2026-12-23',watched)
+print("EVENT-TEST",events,data.get('eventChecks'))
 print('PCF status',issuer_sync.sync_issuers(s,data,'2026-12-23',{}))
 print("PCF-OBSERVED",json.dumps(data['facts'],ensure_ascii=False))
-if not events["updated"]:raise ValueError("Unconfirmed event source")
+if len(data['facts'])<4:
+    from bs4 import BeautifulSoup
+    url=issuer_sync.PCF['0050']
+    r=s.get(url,timeout=20)
+    soup=BeautifulSoup(r.content.decode("utf-8-sig"),"html.parser")
+    for t in soup.select("script,style,noscript"):t.decompose()
+    print("PCF-fields",r.url.split('?')[0],soup.get_text(" ",strip=True)[:620])
+assert events['updated'] and any(x['code']=='00907' and x['amount']==0.268 for x in data['events'])

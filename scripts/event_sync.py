@@ -108,7 +108,7 @@ def _dividends(session, old, target, days, existing):
     return selected
 
 
-def _check_market(session, days, events):
+def _check_market(session, days, events, scope=None):
     """Do not infer zero dividends solely from a gap in the announcement list."""
     urls = []
     for day in days:
@@ -136,6 +136,12 @@ def _check_market(session, days, events):
                 marked.add(code)
         _require("0050" in seen and "0056" in seen, "缺主要 ETF 行情")
         announced = {r["code"] for r in events if r["date"] == day}
+        # Leveraged, inverse or commodity funds can have an X for a new
+        # reference price without a cash payout. Verify only the research universe.
+        if scope is not None:
+            _require(scope and scope <= seen, "部分受查代號未列上市行情表，請確認分割或停牌")
+            marked &= scope
+            announced &= scope
         _require(marked == announced, day + " 行情除息標記與公告不符，待查 " +
                  "、".join(sorted(marked ^ announced)))
         urls.append(url)
@@ -190,7 +196,7 @@ def _splits(session, old, target):
     return len(rows),source
 
 
-def sync_events(session, evidence, date):
+def sync_events(session, evidence, date, listed_codes=None):
     """date must be the confirmed TWSE close date, in ISO format."""
     try:
         target, old = _date(date), _date(evidence["through"])
@@ -204,7 +210,8 @@ def sync_events(session, evidence, date):
         _require(len(table) == len(evidence["events"]), "原始公告重複")
         events = _dividends(session, old, target, days, table)
         n_splits,split_source = _splits(session, old, target)
-        market_refs = _check_market(session, days, events)
+        scope = set(listed_codes) if listed_codes is not None else None
+        market_refs = _check_market(session, days, events,scope)
         for row in events:
             k = row["code"], row["date"]
             if k not in table or table[k]["amountStatus"] != "確定":
@@ -213,6 +220,8 @@ def sync_events(session, evidence, date):
                  "dividends": DIV, "dividendCount": len(events), "split": split_source, "splitRows": n_splits}
         updated = dict(events=sorted(table.values(), key=lambda e: e["date"], reverse=True),
                        dates=dates + days, through=target, eventChecks=[*evidence.get("eventChecks", []), audit])
+        if scope is not None:
+            updated['eventScope']={**evidence.get('eventScope',{}),**{d:sorted(scope) for d in days}}
     except Exception as exc:
         return {"updated": False, "warnings": ["證交所交易日、配息或分割待查，保留原截止日。 " + str(exc)[:220]]}
     evidence.update(updated)
