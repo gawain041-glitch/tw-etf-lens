@@ -1,0 +1,1501 @@
+{
+  "quote": {
+    "0050": {
+      "2026-12-21": 93.15,
+      "2026-12-18": 90,
+      "2026-12-17": 89.95,
+      "2026-12-16": 86.5,
+      "2026-12-15": 85,
+      "2026-12-14": 87.05,
+      "2026-12-11": 86.15,
+      "2026-12-10": 91.1,
+      "2026-12-09": 90.45,
+      "2026-12-22": 90.45,
+      "2026-12-23": 87.05
+    },
+    "0056": {
+      "2026-12-21": 45.92,
+      "2026-12-18": 44.97,
+      "2026-12-17": 45.31,
+      "2026-12-16": 44.17,
+      "2026-12-15": 43.3,
+      "2026-12-14": 44.52,
+      "2026-12-11": 45,
+      "2026-12-10": 46.84,
+      "2026-12-09": 46.25,
+      "2026-12-22": 45.23,
+      "2026-12-23": 44.32
+    },
+    "00713": {
+      "2026-12-21": 58.4,
+      "2026-12-18": 59.1,
+      "2026-12-17": 58.75,
+      "2026-12-16": 58.6,
+      "2026-12-15": 58.45,
+      "2026-12-14": 59.25,
+      "2026-12-11": 59.1,
+      "2026-12-10": 59.9,
+      "2026-12-09": 59.2,
+      "2026-12-22": 58.0,
+      "2026-12-23": 57.5
+    },
+    "00878": {
+      "2026-12-21": 28.27,
+      "2026-12-18": 27.66,
+      "2026-12-17": 27.73,
+      "2026-12-16": 27.23,
+      "2026-12-15": 26.79,
+      "2026-12-14": 27.47,
+      "2026-12-11": 27.5,
+      "2026-12-10": 28.45,
+      "2026-12-09": 28.2,
+      "2026-12-22": 27.97,
+      "2026-12-23": 27.45
+    },
+    "00918": {
+      "2026-12-21": 28.1,
+      "2026-12-18": 27.36,
+      "2026-12-17": 28.9,
+      "2026-12-16": 28.33,
+      "2026-12-15": 27.88,
+      "2026-12-14": 28.57,
+      "2026-12-11": 28.6,
+      "2026-12-10": 29.48,
+      "2026-12-09": 29.26,
+      "2026-12-22": 27.85,
+      "2026-12-23": 27.43
+    },
+    "00919": {
+      "2026-12-21": 26.29,
+      "2026-12-18": 25.64,
+      "2026-12-17": 25.57,
+      "2026-12-16": 24.82,
+      "2026-12-15": 25.96,
+      "2026-12-14": 26.5,
+      "2026-12-11": 26.49,
+      "2026-12-10": 27.31,
+      "2026-12-09": 27.13,
+      "2026-12-22": 26.15,
+      "2026-12-23": 25.87
+    },
+    "00929": {
+      "2026-12-21": 23.25,
+      "2026-12-18": 22.61,
+      "2026-12-17": 22.56,
+      "2026-12-16": 22.42,
+      "2026-12-15": 21.68,
+      "2026-12-14": 22.1,
+      "2026-12-11": 22.13,
+      "2026-12-10": 23.19,
+      "2026-12-09": 22.93,
+      "2026-12-22": 23.29,
+      "2026-12-23": 22.89
+    },
+    "00961": {
+      "2026-12-18": 11.93,
+      "2026-12-17": 11.87,
+      "2026-12-16": 11.61,
+      "2026-12-15": 11.28,
+      "2026-12-14": 11.46,
+      "2026-12-11": 11.41,
+      "2026-12-10": 11.77,
+      "2026-12-09": 11.65,
+      "2026-12-21": 12.19,
+      "2026-12-22": 12.19,
+      "2026-12-23": 12.12
+    },
+    "00905": {
+      "2026-12-21": 21.45,
+      "2026-12-18": 20.77,
+      "2026-12-17": 20.84,
+      "2026-12-16": 19.99,
+      "2026-12-15": 19.42,
+      "2026-12-14": 20,
+      "2026-12-11": 19.8,
+      "2026-12-10": 21.15,
+      "2026-12-09": 20.84,
+      "2026-12-22": 21.02,
+      "2026-12-23": 20.05
+    },
+    "00935": {
+      "2026-12-21": 45.84,
+      "2026-12-18": 44.22,
+      "2026-12-17": 44.5,
+      "2026-12-16": 42.29,
+      "2026-12-15": 40.92,
+      "2026-12-14": 42.1,
+      "2026-12-11": 41.61,
+      "2026-12-10": 45.19,
+      "2026-12-09": 44.4,
+      "2026-12-22": 44.56,
+      "2026-12-23": 42.11
+    },
+    "00981A": {
+      "2026-12-21": 21.16,
+      "2026-12-18": 20.75,
+      "2026-12-17": 21.32,
+      "2026-12-16": 20.05,
+      "2026-12-15": 19.3,
+      "2026-12-14": 19.98,
+      "2026-12-11": 19.65,
+      "2026-12-10": 21.58,
+      "2026-12-09": 21.06,
+      "2026-12-22": 20.05,
+      "2026-12-23": 18.65
+    },
+    "006208": {
+      "2026-12-21": 209.8,
+      "2026-12-18": 202.55,
+      "2026-12-17": 202.15,
+      "2026-12-16": 194.25,
+      "2026-12-15": 191.4,
+      "2026-12-14": 195.95,
+      "2026-12-11": 193.7,
+      "2026-12-10": 205.65,
+      "2026-12-09": 203.1,
+      "2026-12-22": 203.55,
+      "2026-12-23": 196.15
+    }
+  },
+  "events": [
+    {
+      "code": "00713",
+      "name": "元大台灣高息低波",
+      "date": "2026-12-21",
+      "payDate": "2027-01-11",
+      "amount": 1.25,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 20,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 80,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00728",
+      "name": "第一金工業30",
+      "date": "2026-12-18",
+      "payDate": "2027-01-13",
+      "amount": 2.706,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 9.83,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 90,
+        "其他所得": 0.17
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00918",
+      "name": "大華優利高填息30",
+      "date": "2026-12-18",
+      "payDate": "2027-01-13",
+      "amount": 1.55,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00929",
+      "name": "復華台灣科技優息",
+      "date": "2026-12-17",
+      "payDate": "2027-01-14",
+      "amount": 0.38,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00404A",
+      "name": "主動聯博動能50",
+      "date": "2026-12-16",
+      "payDate": "2027-01-11",
+      "amount": 0.3,
+      "amountStatus": "確定",
+      "partsStatus": "未知",
+      "parts": null,
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00730",
+      "name": "富邦臺灣優質高息",
+      "date": "2026-12-16",
+      "payDate": "2027-01-12",
+      "amount": 0.12,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00881",
+      "name": "國泰台灣科技龍頭",
+      "date": "2026-12-16",
+      "payDate": "2027-01-12",
+      "amount": 1.35,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 7.4,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 92.6,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00896",
+      "name": "中信綠能及電動車",
+      "date": "2026-12-16",
+      "payDate": "2027-01-13",
+      "amount": 0.3,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 9,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 91,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00900",
+      "name": "富邦特選高股息30",
+      "date": "2026-12-16",
+      "payDate": "2027-01-12",
+      "amount": 0.125,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00915",
+      "name": "凱基優選高股息30",
+      "date": "2026-12-16",
+      "payDate": "2027-01-13",
+      "amount": 0.6,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00919",
+      "name": "群益台灣精選高息",
+      "date": "2026-12-16",
+      "payDate": "2027-01-13",
+      "amount": 1.25,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00934",
+      "name": "中信成長高股息",
+      "date": "2026-12-16",
+      "payDate": "2027-01-13",
+      "amount": 0.4,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00944",
+      "name": "野村趨勢動能高息",
+      "date": "2026-12-16",
+      "payDate": "2027-01-13",
+      "amount": 0.109,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 73.39,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 26.61,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00952",
+      "name": "凱基台灣AI50",
+      "date": "2026-12-16",
+      "payDate": "2027-01-13",
+      "amount": 0.12,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00961",
+      "name": "FT臺灣永續高息",
+      "date": "2026-12-16",
+      "payDate": "2027-01-12",
+      "amount": 0.06,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "009802",
+      "name": "富邦旗艦50",
+      "date": "2026-12-16",
+      "payDate": "2027-01-12",
+      "amount": 0.189,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "009803",
+      "name": "玉山市值動能50",
+      "date": "2026-12-16",
+      "payDate": "2027-01-08",
+      "amount": 0.19,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 69.87,
+        "利息所得": 0,
+        "收益平準金": 30,
+        "已實現資本利得": 0,
+        "其他所得": 0.13
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "009809",
+      "name": "富邦淨零ESG50",
+      "date": "2026-12-16",
+      "payDate": "2027-01-12",
+      "amount": 0.215,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00981A",
+      "name": "主動統一台股增長",
+      "date": "2026-12-16",
+      "payDate": "2027-01-11",
+      "amount": 0.16,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00999A",
+      "name": "主動野村臺灣高息",
+      "date": "2026-12-16",
+      "payDate": "2027-01-13",
+      "amount": 0.132,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00936",
+      "name": "台新永續高息中小",
+      "date": "2026-12-15",
+      "payDate": "2027-01-06",
+      "amount": 0.12,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00962",
+      "name": "台新AI優息動能",
+      "date": "2026-12-15",
+      "payDate": "2027-01-06",
+      "amount": 0.02,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00401A",
+      "name": "主動摩根台灣鑫收",
+      "date": "2026-12-14",
+      "payDate": "2027-01-05",
+      "amount": 0.133,
+      "amountStatus": "確定",
+      "partsStatus": "未知",
+      "parts": null,
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00940",
+      "name": "元大台灣價值高息",
+      "date": "2026-12-10",
+      "payDate": "2027-01-04",
+      "amount": 0.06,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 20,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 80,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00400A",
+      "name": "主動國泰動能高息",
+      "date": "2026-12-08",
+      "payDate": "2027-01-05",
+      "amount": 0.06,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 81.67,
+        "利息所得": 0,
+        "收益平準金": 18.33,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00946",
+      "name": "群益科技高息成長",
+      "date": "2026-12-03",
+      "payDate": "2026-12-30",
+      "amount": 0.058,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00406A",
+      "name": "主動中信台灣收益",
+      "date": "2026-12-02",
+      "payDate": "2026-12-29",
+      "amount": 0.138,
+      "amountStatus": "確定",
+      "partsStatus": "未知",
+      "parts": null,
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00939",
+      "name": "統一台灣高息動能",
+      "date": "2026-12-01",
+      "payDate": "2026-12-23",
+      "amount": 0.15,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 23.33,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 76.67,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00901",
+      "name": "永豐智能車供應鏈",
+      "date": "2026-11-24",
+      "payDate": "2026-12-18",
+      "amount": 7,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00930",
+      "name": "永豐ESG低碳高息",
+      "date": "2026-11-24",
+      "payDate": "2026-12-18",
+      "amount": 0.75,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "0051",
+      "name": "元大中型100",
+      "date": "2026-11-20",
+      "payDate": "2026-12-11",
+      "amount": 4.5,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 18,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 82,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "0055",
+      "name": "元大MSCI金融",
+      "date": "2026-11-20",
+      "payDate": "2026-12-11",
+      "amount": 2.7,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00850",
+      "name": "元大臺灣ESG永續",
+      "date": "2026-11-20",
+      "payDate": "2026-12-11",
+      "amount": 1,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 20,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 80,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00731",
+      "name": "復華富時高息低波",
+      "date": "2026-11-18",
+      "payDate": "2026-12-14",
+      "amount": 1.828,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00929",
+      "name": "復華台灣科技優息",
+      "date": "2026-11-18",
+      "payDate": "2026-12-14",
+      "amount": 0.38,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "006208",
+      "name": "富邦台50",
+      "date": "2026-11-17",
+      "payDate": "2026-12-10",
+      "amount": 3.88,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00692",
+      "name": "富邦公司治理",
+      "date": "2026-11-17",
+      "payDate": "2026-12-10",
+      "amount": 1.721,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00730",
+      "name": "富邦臺灣優質高息",
+      "date": "2026-11-17",
+      "payDate": "2026-12-10",
+      "amount": 0.11,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00878",
+      "name": "國泰永續高股息",
+      "date": "2026-11-17",
+      "payDate": "2026-12-11",
+      "amount": 1.25,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 8,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 92,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00892",
+      "name": "富邦台灣半導體",
+      "date": "2026-11-17",
+      "payDate": "2026-12-10",
+      "amount": 4,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00894",
+      "name": "中信小資高價30",
+      "date": "2026-11-17",
+      "payDate": "2026-12-11",
+      "amount": 1,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 3,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 97,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00900",
+      "name": "富邦特選高股息30",
+      "date": "2026-11-17",
+      "payDate": "2026-12-10",
+      "amount": 0.075,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00934",
+      "name": "中信成長高股息",
+      "date": "2026-11-17",
+      "payDate": "2026-12-11",
+      "amount": 0.5,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00938",
+      "name": "凱基優選30",
+      "date": "2026-11-17",
+      "payDate": "2026-12-11",
+      "amount": 0.35,
+      "amountStatus": "確定",
+      "partsStatus": "未知",
+      "parts": null,
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00406A",
+      "name": "主動中信台灣收益",
+      "date": "2026-11-03",
+      "payDate": "2026-11-27",
+      "amount": 0.138,
+      "amountStatus": "確定",
+      "partsStatus": "未知",
+      "parts": null,
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00939",
+      "name": "統一台灣高息動能",
+      "date": "2026-11-03",
+      "payDate": "2026-11-25",
+      "amount": 0.15,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 23.33,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 76.67,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00952",
+      "name": "凱基台灣AI50",
+      "date": "2026-11-17",
+      "payDate": "2026-12-11",
+      "amount": 0.12,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00961",
+      "name": "FT臺灣永續高息",
+      "date": "2026-11-17",
+      "payDate": "2026-12-10",
+      "amount": 0.09,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 21.11,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 78.89,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00936",
+      "name": "台新永續高息中小",
+      "date": "2026-11-16",
+      "payDate": "2026-12-04",
+      "amount": 0.16,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00962",
+      "name": "台新AI優息動能",
+      "date": "2026-11-16",
+      "payDate": "2026-12-04",
+      "amount": 0.08,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 100,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 0,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00907",
+      "name": "永豐優息存股",
+      "date": "2026-12-23",
+      "payDate": "2027-01-19",
+      "amount": 0.268,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    }
+  ],
+  "facts": [
+    {
+      "code": "0056",
+      "date": "2026-12-21",
+      "units": 15967034000,
+      "aum": 729214308215,
+      "nav": 45.67,
+      "close": 45.92,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-18",
+      "units": 15951034000,
+      "aum": 713494843732,
+      "nav": 44.73,
+      "close": 44.97,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-17",
+      "units": 15945034000,
+      "aum": 721178657531,
+      "nav": 45.23,
+      "close": 45.31,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-16",
+      "units": 15926534000,
+      "aum": 699416589437,
+      "nav": 43.92,
+      "close": 44.17,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-15",
+      "units": 15912534000,
+      "aum": 686167812487,
+      "nav": 43.12,
+      "close": 43.3,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-14",
+      "units": 15865034000,
+      "aum": 704001102230,
+      "nav": 44.37,
+      "close": 44.52,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-11",
+      "units": 15835034000,
+      "aum": 709295122190,
+      "nav": 44.79,
+      "close": 45,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-10",
+      "units": 15787034000,
+      "aum": 736583790320,
+      "nav": 46.66,
+      "close": 46.84,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-09",
+      "units": 15781034000,
+      "aum": 730015475267,
+      "nav": 46.26,
+      "close": 46.25,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0056/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-21",
+      "units": 1705012000,
+      "aum": 99250539291,
+      "nav": 58.21,
+      "close": 58.4,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-18",
+      "units": 1703012000,
+      "aum": 100319124536,
+      "nav": 58.91,
+      "close": 59.1,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-17",
+      "units": 1701512000,
+      "aum": 99742175661,
+      "nav": 58.62,
+      "close": 58.75,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-16",
+      "units": 1697512000,
+      "aum": 98882768162,
+      "nav": 58.25,
+      "close": 58.6,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-15",
+      "units": 1695012000,
+      "aum": 98649658741,
+      "nav": 58.2,
+      "close": 58.45,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-14",
+      "units": 1694512000,
+      "aum": 99990743232,
+      "nav": 59.01,
+      "close": 59.25,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-11",
+      "units": 1692012000,
+      "aum": 99513506711,
+      "nav": 58.81,
+      "close": 59.1,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-10",
+      "units": 1691012000,
+      "aum": 100908847438,
+      "nav": 59.67,
+      "close": 59.9,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-09",
+      "units": 1691012000,
+      "aum": 100028937274,
+      "nav": 59.15,
+      "close": 59.2,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/00713/NAVhistory",
+      "note": "元大淨值歷史表採淨值列日期，規模附註日期為預設值，另核對規模與單位比值"
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-18",
+      "units": 27060500000,
+      "aum": 2440648308805,
+      "nav": 90.19,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-17",
+      "units": 27059000000,
+      "aum": 2423255976368,
+      "nav": 89.55,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-16",
+      "units": 27059000000,
+      "aum": 2334410553523,
+      "nav": 86.27,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-15",
+      "units": 26961000000,
+      "aum": 2283034195511,
+      "nav": 84.68,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-14",
+      "units": 26851000000,
+      "aum": 2335330084655,
+      "nav": 86.97,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-11",
+      "units": 26820500000,
+      "aum": 2307943701591,
+      "nav": 86.05,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-10",
+      "units": 26711500000,
+      "aum": 2428402427200,
+      "nav": 90.91,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-09",
+      "units": 26670000000,
+      "aum": 2412027716903,
+      "nav": 90.44,
+      "source": "https://www.yuantaetfs.com/tradeInfo/comparison/0050/historical",
+      "note": "元大投信，採規模、單位括註日期。淨值由淨資產除以單位取二位小數",
+      "calc": true
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-21",
+      "aum": 2517025473730,
+      "nav": 92.95,
+      "units": 27080000000,
+      "source": "https://yuantaetfs.com/product/detail/0050/ratio",
+      "note": "元大投信資產組合與次日申購買回清單核對"
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-22",
+      "nav": 90.53,
+      "aum": 2453179369896,
+      "units": 27099000000,
+      "change": 19000000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0050",
+      "note": "元大申購買回清單，採 12/22 淨值日，12/23 適用"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-22",
+      "nav": 45.08,
+      "aum": 720167666821,
+      "units": 15975534000,
+      "change": 8500000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0056",
+      "note": "元大申購買回清單，採 12/22 淨值日，12/23 適用"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-22",
+      "nav": 57.92,
+      "aum": 98777046698,
+      "units": 1705512000,
+      "change": 500000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
+      "note": "元大申購買回清單，採 12/22 淨值日，12/23 適用"
+    },
+    {
+      "code": "00919",
+      "date": "2026-12-22",
+      "nav": 26.12,
+      "aum": 566550215110,
+      "units": 21689135000,
+      "change": 6500000,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/195/buyback",
+      "note": "群益投信申購買回清單，與快照不同"
+    },
+    {
+      "code": "00919",
+      "date": "2026-12-21",
+      "units": 21682635000,
+      "nav": 26.21,
+      "aum": null,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/195/buyback",
+      "note": "單位由 12/22 群益清單倒推，淨值採次日快照前日值，規模估計",
+      "calc": true
+    },
+    {
+      "code": "00919",
+      "date": "2026-12-23",
+      "nav": 25.92,
+      "aum": 562245700832,
+      "units": 21689635000,
+      "change": 500000,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/195/buyback",
+      "note": "群益投信申購買回清單公告，兩項每基數實際申購欄均標示 2026-12-23。單位數較 12/22 增 500,000，淨資產除以單位四捨五入與公告淨值一致。"
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-23",
+      "units": 27153500000,
+      "aum": 2361393478562,
+      "nav": 86.96,
+      "change": 54500000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0050",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-24"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-23",
+      "units": 16006534000,
+      "aum": 709102664794,
+      "nav": 44.3,
+      "change": 31000000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0056",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-24"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-23",
+      "units": 1706512000,
+      "aum": 98112441618,
+      "nav": 57.49,
+      "change": 1000000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-24"
+    }
+  ],
+  "dates": [
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23"
+  ],
+  "through": "2026-12-23",
+  "from": "2026-12-09",
+  "splitSource": "https://www.twse.com.tw/zh/announcement/split/twtc9u.html",
+  "divSource": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+  "auditHistory": [
+    {
+      "through": "2026-12-23",
+      "dates": [
+        "2026-12-23"
+      ],
+      "calendarSource": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json",
+      "market": {
+        "date": "2026-12-23",
+        "previous": "2026-12-22",
+        "volume": 11690813461,
+        "value": 732987265306,
+        "transactions": 4641224,
+        "taiex": 37271.13
+      },
+      "divSource": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "amountSource": "https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL",
+      "divEvidence": "除息交易日由新至舊。2027/01/04 預告與 2026/12/21 的 00713 間僅一筆 00907。TWT48U_ALL 同日 00 開頭之證券也僅此一筆。",
+      "splitSource": "https://www.twse.com.tw/zh/ETFortune/split",
+      "splits": [],
+      "splitEvidence": "2026/12/23 查閱分割與反分割預告表，僅列 0053 於 2026/12/02 停止買賣，2026/12/08 恢復買賣，分割比率 8.00000000。目標日未落入該期間。"
+    }
+  ],
+  "quoteSources": {
+    "0050": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "0056": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "006208": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00713": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00878": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00905": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00918": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00919": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00929": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00935": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00961": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    },
+    "00981A": {
+      "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+    }
+  }
+}

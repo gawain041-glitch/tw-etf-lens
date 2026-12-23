@@ -1,0 +1,37 @@
+name: Verify ETF site
+on:
+  push:
+    branches: ["release/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Data quality, issuer, event and attribution tests
+        run: |
+          python -m pip install -r scripts/requirements.txt
+          python -B -m unittest discover -s tests
+          node --test tests/*.test.cjs
+          node scripts/verify-current.cjs
+      - name: Desktop and mobile Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-save playwright-core@1.56.1
+          python -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          node tests/browser.cjs

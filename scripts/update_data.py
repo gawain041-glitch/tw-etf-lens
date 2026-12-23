@@ -7,14 +7,17 @@
    - 當日規模估算 = c × f（無 f 時回退 h 並標註基準）
    - 前日同源規模 = (c - d) × h，單日規模變動與淨申贖 (d × f) 方向一致
 2. TWSE OpenAPI t187ap47_L：上市 ETF 基本資料、主動/被動分類與國內外篩選
-3. TWSE RWD MI_INDEX (+ OpenAPI STOCK_DAY_ALL 備援) & TPEx OpenAPI：上市櫃收盤價、漲跌幅、市場別與除權息標記 (X)
-4. MoneyDJ Basic0007B & Basic0007：AUM 前 30 大台股 ETF 完整現股、期貨多空、選擇權（含負權重）、持有股數/口數與公告現金
+3. TWSE RWD MI_INDEX (+ OpenAPI STOCK_DAY_ALL 備援) & TPEx OpenAPI 與日期報表：上市櫃收盤價、漲跌幅、市場別與除權息標記 (X)
+4. MoneyDJ Basic0007B & Basic0007：依 AUM 篩選前 100 檔台股 ETF 完整現股、期貨多空、選擇權（含負權重）、持有股數/口數與公告現金
 5. 每日歷史快照歸檔：data/history/YYYY-MM-DD.json 與 data/history/index.json
 """
 
 from __future__ import annotations
 
 import json
+import math
+import quality
+import otc
 import re
 import sys
 import time
@@ -138,6 +141,10 @@ def resolve_issuer(issuer_url: str, name: str, full_name: str = "") -> str:
 
 def make_session() -> requests.Session:
     s = requests.Session()
+    from urllib3.util import Retry
+    s.mount("https://www.twse.com.tw/", requests.adapters.HTTPAdapter(
+        max_retries=Retry(total=2, backoff_factor=1, allowed_methods={"GET"},
+                          status_forcelist=[502,503,504], respect_retry_after_header=False)))
     s.headers.update({"User-Agent": USER_AGENT})
     return s
 
@@ -151,7 +158,8 @@ def parse_float(val: Any) -> float | None:
     if text.startswith("X") or text.startswith("x"):
         return None
     try:
-        return float(text)
+        result = float(text)
+        return result if math.isfinite(result) else None
     except ValueError:
         return None
 
@@ -454,7 +462,7 @@ def fetch_moneydj_holdings(
             weight_val = parse_float(tds[1].get_text(" ", strip=True))
             qty_val = parse_float(tds[2].get_text(" ", strip=True)) if len(tds) >= 3 else None
             qty_num = round(qty_val) if qty_val is not None else None
-            if not name_cell or weight_val is None or abs(weight_val) < 1e-9:
+            if not name_cell or weight_val is None or (abs(weight_val) < 1e-9 and not qty_num):
                 continue
 
             m = re.match(r"^(.+?)\(([A-Z0-9]+)\.(TW|TWO|TF)\)$", name_cell)
@@ -471,7 +479,7 @@ def fetch_moneydj_holdings(
                     if ticker in seen_tickers:
                         continue
                     seen_tickers.add(ticker)
-                    if weight_val > 0:
+                    if weight_val > 0 or (weight_val == 0 and qty_num and qty_num > 0):
                         stocks.append([ticker, sec_name, round(weight_val, 4), qty_num])
             else:
                 # Uncoded rows in main table (e.g., 台灣50ETF股票期貨 202612, 臺指選擇權, 臺指選擇權第二週週五到期契約)
@@ -631,7 +639,8 @@ def fetch_twse_mi_index(
         if "X" in sign_text or "x" in sign_text:
             excluded[code] = "除權息"
             continue
-        if diff_val is None:
+        if diff_val is None or (diff_val and not any(x in sign_text for x in ("+", "-"))):
+            excluded[code]="漲跌待查"
             continue
         signed_change = (
             -abs(diff_val) if "-" in sign_text else (abs(diff_val) if "+" in sign_text else 0.0)
@@ -657,8 +666,10 @@ def fetch_twse_openapi_quotes(
         code = str(row.get("Code") or "").strip()
         if not code:
             continue
-        if not twse_date and row.get("Date"):
-            twse_date = roc_to_iso(row["Date"])
+        stamp=roc_to_iso(row.get("Date",""))
+        if not stamp or (twse_date and stamp!=twse_date):
+            raise ValueError("上市行情混入異日")
+        twse_date=stamp
         close = parse_float(row.get("ClosingPrice"))
         raw_chg = str(row.get("Change") or "").strip()
         if close is not None and close > 0:
@@ -674,7 +685,7 @@ def fetch_twse_openapi_quotes(
     return twse_date, returns, prices, excluded
 
 
-def fetch_quotes(session: requests.Session) -> dict[str, Any]:
+def fetch_quotes(session: requests.Session, day: str, held: set[str]) -> dict[str, Any]:
     twse_date = ""
     twse_returns: dict[str, float] = {}
     twse_prices: dict[str, float] = {}
@@ -683,7 +694,8 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
 
     try:
         mi_date, mi_ret, mi_px, mi_exc, mi_taiex = fetch_twse_mi_index(session)
-        if mi_px:
+        if len(mi_px)>500 and mi_date==day:
+            price_source="https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date="+day.replace("-", "")
             twse_date, twse_returns, twse_prices, twse_excluded, taiex_return = (
                 mi_date, mi_ret, mi_px, mi_exc, mi_taiex
             )
@@ -696,7 +708,9 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
 
     try:
         oa_date, oa_ret, oa_px, oa_exc = fetch_twse_openapi_quotes(session)
-        if oa_px and (not twse_prices or oa_date > twse_date):
+        if len(oa_px)>500 and oa_date==day and not twse_prices:
+            price_source="https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
+            taiex_return=None
             twse_date, twse_returns, twse_prices, twse_excluded = oa_date, oa_ret, oa_px, oa_exc
             print(f"      TWSE STOCK_DAY_ALL selected (newer): {len(oa_px)} stocks ({oa_date})")
     except Exception as exc:
@@ -707,41 +721,39 @@ def fetch_quotes(session: requests.Session) -> dict[str, Any]:
     markets: dict[str, str] = {c: "TWSE" for c in twse_prices}
     excluded_reasons: dict[str, str] = dict(twse_excluded)
 
+    if twse_date!=day or not twse_prices:
+        raise ValueError("缺同日上市報價，保留原資料")
     tpex_date = ""
+    tpex_source = None
+    warnings = []
     try:
-        r = session.get(
-            "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
-            timeout=25,
-        )
-        r.raise_for_status()
-        r.encoding = "utf-8"
-        tpex_count = 0
-        for row in r.json():
-            code = str(row.get("SecuritiesCompanyCode") or "").strip()
-            if not code or code in prices:
+        expected={code for code in held if code not in twse_prices and code.isdigit() and len(code)==4}
+        values,tpex_source,notices=otc.fetch(session,day,require=expected)
+        for msg in notices:
+            print("TPEx retry",msg)
+        for code,(price,change,excluded) in values.items():
+            if code in prices or code not in held:
                 continue
-            if not tpex_date and row.get("Date"):
-                tpex_date = roc_to_iso(row["Date"])
-            close = parse_float(row.get("Close"))
-            raw_chg = str(row.get("Change") or "").strip()
-            if close is not None and close > 0:
-                prices[code] = round(close, 2)
-                markets[code] = "TPEx"
-                tpex_count += 1
-                if raw_chg.startswith(("X", "x")) or "除" in raw_chg:
-                    excluded_reasons[code] = "除權息"
-                    continue
-                change = parse_float(raw_chg)
-                if change is not None:
-                    prev = close - change
-                    if prev > 0:
-                        returns[code] = round((change / prev) * 100.0, 4)
-        print(f"      TPEx OpenAPI loaded: {tpex_count} securities ({tpex_date})")
-    except Exception as exc:
-        print(f"[WARN] TPEx quote fetch failed: {exc}", file=sys.stderr)
-
+            prices[code]=price
+            markets[code]="TPEx"
+            if excluded:
+                excluded_reasons[code]=excluded
+            elif change is not None:
+                returns[code]=change
+            tpex_date=day
+        print("TPEx",day,len(values),tpex_source)
+    except ValueError as exc:
+        print(str(exc),file=sys.stderr)
+        warnings.append("上櫃來源失敗，僅允許沿用同日已核行情")
+    for code in prices:
+        if code not in returns:
+            excluded_reasons.setdefault(code,"漲跌待查")
+    if "3036A" in held and "3036A" not in prices and day>="2026-02-12":
+        excluded_reasons["3036A"]="文曄甲特已停止交易，持股代碼待投信核對"
     dates_list = [d for d in (twse_date, tpex_date) if d]
     return {
+        "sources": {"TWSE":price_source,"TPEx":tpex_source},
+        "warnings": warnings,
         "date": max(dates_list) if dates_list else "",
         "twseDate": twse_date,
         "tpexDate": tpex_date,
@@ -811,8 +823,8 @@ def save_daily_history(snapshot: dict[str, Any]) -> None:
                     ),
                 }
             )
-        except Exception:
-            continue
+        except Exception as exc:
+            raise ValueError("歷史歸檔損壞 "+path.name) from exc
 
     index_payload = {
         "updatedAt": datetime.now(TZ_TW).isoformat(timespec="seconds"),
@@ -858,6 +870,9 @@ def main() -> int:
     twse_meta = fetch_twse_etf_meta(session)
     top_etfs = select_top_domestic_etfs(aum_map, twse_meta, top_n=TOP_N)
     curr_rank_date = max((x.get("rankingDate") or "" for x in top_etfs), default="")
+    if not curr_rank_date or curr_rank_date != datetime.now(TZ_TW).date().isoformat():
+        raise ValueError("休市或尚未取得本日資料，保留原快照")
+    retained = quality.retain_catalog(top_etfs,prev,curr_rank_date)
     prior_day_funds = load_latest_prior_day_funds(curr_rank_date)
     for item in top_etfs:
         apply_prev_nav_fallback(item, prior_day_funds.get(item["code"]) or prev_funds.get(item["code"]))
@@ -866,7 +881,7 @@ def main() -> int:
     print(f"[3/5] Fetching complete daily holdings, futures, options & cash for Top {len(top_etfs)} ETFs ...")
     funds_out: dict[str, Any] = {}
     updated_count = 0
-    fallback_funds: list[str] = []
+    fallback_funds: list[str] = list(retained)
 
     for item in top_etfs:
         code = item["code"]
@@ -885,11 +900,12 @@ def main() -> int:
             preserved = dict(prev_funds[code])
             for k in (
                 "aumYi", "aumPrevYi", "aumDayDeltaYi", "aumBasis", "aumRank",
-                "units", "unitChange", "netFlowYi", "nav", "navPrev", "navDate", "navTime", "issuer",
+                "rankingDate", "units", "unitChange", "netFlowYi", "nav", "navPrev", "navDate", "navTime", "issuer",
             ):
                 preserved[k] = item[k]
             funds_out[code] = preserved
-            fallback_funds.append(code)
+            if code not in fallback_funds:
+                fallback_funds.append(code)
             print(f"      [FALLBACK] {code} kept previous holdings ({preserved.get('date')})")
         else:
             funds_out[code] = {
@@ -918,13 +934,14 @@ def main() -> int:
         time.sleep(REQUEST_DELAY_SEC)
 
     print("[4/5] Fetching daily closing quotes (TWSE MI_INDEX/OpenAPI + TPEx) ...")
-    all_quotes = fetch_quotes(session)
+
 
     held_tickers: set[str] = set()
     for f in funds_out.values():
         for s in f.get("stocks", []):
             held_tickers.add(s[0])
 
+    all_quotes = fetch_quotes(session,curr_rank_date,held_tickers)
     filtered_returns = {k: v for k, v in all_quotes["returns"].items() if k in held_tickers}
     filtered_prices = {k: v for k, v in all_quotes["prices"].items() if k in held_tickers}
     filtered_markets = {k: v for k, v in all_quotes["markets"].items() if k in held_tickers}
@@ -932,20 +949,12 @@ def main() -> int:
         k: v for k, v in all_quotes["excludedReasons"].items() if k in held_tickers
     }
 
-    if not filtered_prices and prev.get("quotes"):
-        quotes_out = prev["quotes"]
-    else:
-        quotes_out = {
-            "date": all_quotes["date"],
-            "twseDate": all_quotes["twseDate"],
-            "tpexDate": all_quotes["tpexDate"],
-            "datesMatch": all_quotes["datesMatch"],
-            "returns": filtered_returns,
-            "prices": filtered_prices,
-            "markets": filtered_markets,
-            "excludedReasons": filtered_excluded,
-            "taiexReturn": all_quotes.get("taiexReturn"),
-        }
+    quotes_out = {
+        k:v for k,v in all_quotes.items()
+        if k not in ("returns","prices","markets","excludedReasons")
+    }
+    quotes_out.update(returns=filtered_returns,prices=filtered_prices,
+                      markets=filtered_markets,excludedReasons=filtered_excluded)
 
     ranking_dates = [f.get("rankingDate", "") for f in funds_out.values() if f.get("rankingDate")]
     holding_dates = [f.get("date", "") for f in funds_out.values() if f.get("date")]
@@ -967,17 +976,18 @@ def main() -> int:
             "quotedStocks": len(filtered_prices),
             "updatedFunds": updated_count,
             "fallbackFunds": fallback_funds,
+            "sameDayCatalog": retained,
         },
     }
 
     SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SNAPSHOT_PATH.write_text(
-        json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
-
+    day = datetime.now(TZ_TW).date().isoformat()
+    research=ROOT_DIR/"data"/"research.json"
+    status=quality.refresh(session,snapshot,prev,day,research,all_quotes["prices"],all_quotes["sources"]["TWSE"])
+    quality.write(SNAPSHOT_PATH,snapshot)
     print("[5/5] Saving daily historical snapshot & index ...")
     save_daily_history(snapshot)
+    quality.repair(session,ROOT_DIR/"data",limit=2)
 
     size_kb = SNAPSHOT_PATH.stat().st_size / 1024
     print(
@@ -986,6 +996,9 @@ def main() -> int:
         f"{len(filtered_excluded)} ex-div stocks tagged, "
         f"TWSE={quotes_out.get('twseDate')} TPEx={quotes_out.get('tpexDate')}."
     )
+    if status["status"]!="complete":
+        print("PARTIAL: review the quality field of data/snapshot.json before use",file=sys.stderr)
+        return 2
     return 0
 
 

@@ -8,8 +8,7 @@ on:
     - cron: "0 12 * * 1-5"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: update-etf-snapshot
@@ -17,7 +16,14 @@ concurrency:
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
+    timeout-minutes: 28
+    outputs:
+      quality: ${{ steps.ingest.outputs.quality }}
+      changed: ${{ steps.save.outputs.changed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,10 +38,40 @@ jobs:
       - name: Install dependencies
         run: pip install -r scripts/requirements.txt
 
-      - name: Run daily ETF updater
-        run: python scripts/update_data.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check market coverage and preserve the last valid session
+        id: ingest
+        run: |
+          rc=0
+          python -B scripts/update_data.py || rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 2 ]; then exit "$rc"; fi
+          node scripts/verify-current.cjs
+          python - "$rc" <<'PY'
+          import sys
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          import json,os
+          from pathlib import Path
+          a=json.loads(Path("data/snapshot.json").read_text())
+          q=a['quality']
+          assert q['date']==datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+          assert {"complete":"0","partial":"2"}[q["status"]]==sys.argv[1]
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print("quality="+q["status"],file=f)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              print(q["date"],q["status"],a["stats"]["quotedStocks"],"/",a["stats"]["uniqueStocks"],file=f)
+              for w in q["warnings"]:
+                  print("\n- "+w,file=f)
+          PY
+          if [ "$rc" -eq 2 ]; then
+            echo "::warning::部分資料待核，詳見本次摘要。網站僅展示有來源的數值。"
+          fi
 
       - name: Commit and push updated snapshot and daily history
+        id: save
         run: |
           if [ -z "$(git status --porcelain data/)" ]; then
             echo "No changes in data/."
@@ -43,7 +79,32 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/snapshot.json data/history/
+          git add data/snapshot.json data/history/ data/research.json
           DATE_TW=$(TZ="Asia/Taipei" date +"%Y-%m-%d %H:%M")
           git commit -m "chore(data): update Top 100 Taiwan ETF snapshot & history (${DATE_TW} TST)"
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-pages.yml
+
+  completeness:
+    needs: [update, publish]
+    if: always() && needs.update.result == 'success'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require complete data to mark the entire update successful
+        if: needs.update.outputs.quality != 'complete'
+        run: |
+          echo "::error::資料不完整，已區別未核對的報價、持股日與公告。請查看更新摘要。"
+          exit 1
+      - if: needs.update.outputs.quality == 'complete'
+        run: echo "Data complete"

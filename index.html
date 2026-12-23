@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>台股ETF 持股透視與競品觀測站｜全台股股票型 ETF 每日更新</title>
+  <title>台股ETF 持股透視與競品觀測站｜持股日期與股數核對</title>
   <meta name="description" content="輸入你的台股 ETF 持股金額，透視現股、期貨多空與選擇權已收錄部位、上市櫃分日報酬貢獻、ETF 重疊率，並提供投信規模淨申贖與每日持股異動觀測。">
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/research.css">
 </head>
 <body>
   <header class="site-header">
@@ -18,7 +19,9 @@
         </select>
       </div>
       <nav class="nav-tabs" aria-label="主要功能頁籤">
-        <button type="button" class="nav-tab is-active" data-view="portfolio">組合透視</button>
+        <button type="button" class="nav-tab is-active" data-view="flows">規模與申贖</button>
+        <button type="button" class="nav-tab" data-view="payout">配息觀察</button>
+        <button type="button" class="nav-tab" data-view="portfolio">組合透視</button>
         <button type="button" class="nav-tab" data-view="lookup">反查個股</button>
         <button type="button" class="nav-tab" data-view="universe">競品觀測與匯入</button>
       </nav>
@@ -26,16 +29,50 @@
   </header>
 
   <main class="frame">
+    <!-- AUDIT_HEADER -->
     <div id="historyModeBanner" class="history-banner hidden">
       <span id="historyModeText"></span>
       <button type="button" id="backToLatestBtn" class="btn btn-sm">切回最新快照</button>
     </div>
 
     <!-- VIEW 1: PORTFOLIO X-RAY -->
-    <section id="view-portfolio">
+    <section id="view-flows" class="fr">
+      <div class="fr-line fr-top"><div><div class="fr-brow">投信投顧業觀察　／　台股 ETF</div><h1>規模變動與資金流向</h1></div><span id="fr-asof"></span></div>
+      <p id="fr-loading" role="status">核對快照、投信清單與除息公告中…</p>
+      <div id="fr-panel" hidden>
+        <section class="fr-box fr-filters">
+          <label>資料口徑<select id="fr-mode"><option value="issuer">投信資料核對</option><option value="snapshot">快照估算</option><option disabled value="file">本次匯入</option></select></label>
+          <label>起日（含）<select id="fr-start"></select></label><label>迄日（含）<select id="fr-end"></select></label>
+          <div class="fr-buttons"><button id="fr-range1">單日</button><button id="fr-range5">近 5 日</button><button id="fr-range99">全期</button></div>
+          <label>比較群組<select id="fr-group"></select></label><label>投信<select id="fr-issuer"></select></label>
+          <label>代號或名稱<input type="search" id="fr-q" maxlength="160" placeholder="可用空格分隔"></label>
+          <div class="fr-buttons"><label class="fr-check"><input id="fr-complete" type="checkbox" checked>只列可拆解</label><button id="fr-reset">重設</button></div>
+        </section>
+        <section class="fr-strip"><div class="fr-line"><span id="fr-scope"></span><b id="fr-fraction"></b></div><div id="fr-metrics"></div></section>
+        <p id="fr-note" role="status"></p>
+        <details class="fr-box"><summary><b>投信在同類樣本的規模占比</b>　<span id="fr-share-scope"></span></summary>
+          <p class="fr-muted" id="fr-share-note"></p><div id="fr-share-table"></div>
+        </details>
+        <section class="fr-box"><div class="fr-line"><div class="fr-buttons"><button id="fr-fund">逐檔比較</button><button id="fr-company">投信彙總</button><span id="fr-nrow"></span></div><div class="fr-buttons"><button id="fr-csv">逐日 CSV</button><button id="fr-json" class="fr-highlight">匯出選題用比較表</button></div></div>
+          <div id="fr-table"></div><p class="fr-muted">點選名稱看明細，點選欄名排序。匯出包含篩選範圍內的待查項目，缺值以空白或 null 保留。</p>
+        </section>
+        <section class="fr-box" id="fr-detail"></section>
+        <details class="fr-box"><summary>資料匯入、轉交 MarketPulse Pro 與計算方式</summary>
+          <p>「匯出選題用比較表」提供 ETF 議題觀測站的選題企劃使用。快照推估及自行匯入的資料不列為已核對。市價 CSV 含起日前一交易日，僅匯出已收錄價格及已知無分割的日期，為未含息收盤價。</p>
+          <div class="fr-buttons"><button id="fr-prices">匯出市價 CSV</button><button id="fr-data">匯出日資料 JSON</button><label>匯入日資料 <input type="file" accept=".json" id="fr-file"></label></div>
+          <p>日資料用於本機試算或傳給基金比較工具。須為新臺幣，每檔至少需前日資料才能拆解。匯入不寫回原始檔，重新整理即恢復預設資料。</p>
+          <p>以起日前一交易日收盤為期初。逐日淨申贖估值＝當日發行單位增減 × 當日淨值。除息影響＝前日單位數 × 每單位配息 × −1。投資損益估值＝規模增減扣除申贖及除息影響，包含費用、計價差異與誤差。折溢價用期末收盤市價除以同日淨值再減一。</p>
+          <p>區間按日累加，申贖率以累計淨申贖除以期初規模。投信彙總限可完整拆解的入選商品，按合計金額計算。遇換發、缺基準、缺日或無法確認的除息，不推估整段損益。跨期基金可能增減，總和僅反映可比較樣本。</p>
+          <p>快照以收錄日的發行單位換算，優先由下一交易日回查前日淨值，無法回查才用當日估計值。單位登錄時間可能與投信清單不同。上市配息及分割範圍以核對日為限，上櫃資料待核。</p><p id="fr-refs"></p>
+        </details>
+        <p id="fr-message" role="alert"></p>
+      </div>
+    </section>
+    <section id="view-payout" class="hidden"><p id="fr-payscope"></p><div id="fr-payouts"></div></section>
+    <section id="view-portfolio" class="hidden">
       <div class="hero">
         <h1>我到底買了哪些公司與衍生品部位？</h1>
-        <p class="hero-sub">收錄全台股股票型 ETF（上限 100 檔，涵蓋上市櫃主動與被動台股 ETF）每日現股、期貨多空與選擇權明細，拆解已收錄部位曝險、上市櫃分日報酬貢獻與現股重疊率。</p>
+        <p class="hero-sub">收錄台股股票型 ETF（上限 100 檔，涵蓋上市櫃主動與被動台股 ETF）每日現股、期貨多空與選擇權明細，拆解已收錄部位曝險、上市櫃分日報酬貢獻與現股重疊率。</p>
       </div>
 
       <!-- Portfolio Builder Panel -->
@@ -97,7 +134,7 @@
           <div class="panel-head">
             <div>
               <h2 id="holdingsHeading" class="panel-title">已收錄部位與現股報酬貢獻</h2>
-              <p id="holdingsMeta" class="panel-sub num"></p>
+              <div id="holdingsMeta" class="panel-sub num" role="status"></div>
             </div>
             <div class="btn-group" style="flex-wrap:wrap; align-items:center;">
               <div class="filter-pills" role="group" aria-label="衍生品部位切換">
@@ -180,9 +217,9 @@
             本網站為純靜態網頁，資料由 GitHub Actions 於每個工作日台北時間 <strong>15:30</strong> 與 <strong>20:00</strong> 自動抓取並歸檔：
           </p>
           <ul>
-            <li><strong>基金規模與淨申贖</strong>：採用證交所 <code>all_etf.txt</code> 當日已發行單位數（<code>c</code>）× 當日預估淨值（<code>f</code>）估算當日規模；同源前日規模以 <code>(c − d) × h</code> 重算（若投信回傳 <code>f = h</code> 則回退至本機前一日歸檔淨值，避免誤顯示 0）。淨申贖以當日單位數變動 <code>d</code> 計算，當日無初級市場申贖基數成交或投信採次日入帳時會顯示 0 張。</li>
-            <li><strong>現股、期貨多空、選擇權與公告現金</strong>：完整收錄 MoneyDJ 全部持股頁中的現股（含股數）、期貨多空（含個股期貨）、選擇權（含賣出買權負權重），現金則直接取自資產配置表，未揭露者誠實標示「未揭露」不反推假造。</li>
-            <li><strong>上市／上櫃收盤行情</strong>：優先採證交所 <code>MI_INDEX</code>（備援 <code>STOCK_DAY_ALL</code>）與櫃買 OpenAPI，兩市場行情日不同時分別標註，並明確標出除權息（<code>X</code>）未計入原因。</li>
+            <li><strong>基金規模</strong>採當日揭露值或日期已核對的單位數乘淨值。證交所即時檔的單位日期若無獨立佐證，估值只用於篩選。未核對前不列進規模加總、樣本占比及申贖統計。</li>
+          <li><strong>持有判定</strong>優先比對股數或口數。股數為正但權重顯示 0.00% 時仍算持有，反查能看到股數。缺列、缺股數或日期不可比列為待核。組合權重依來源顯示精度試算，微量持股的權重及估值可能捨入為零。</li>
+          <li><strong>上市／上櫃收盤行情</strong>：優先採證交所 <code>MI_INDEX</code>（備援 <code>STOCK_DAY_ALL</code>）與櫃買 OpenAPI，兩市場行情日不同時分別標註，並明確標出除權息（<code>X</code>）未計入原因。</li>
             <li><strong>每日歷史快照</strong>：自動歸檔 <code>data/history/YYYY-MM-DD.json</code>（保留近 60 個交易日），異動比對嚴格使用各檔 ETF 自己的真實持股基準日。</li>
           </ul>
         </details>
@@ -191,7 +228,7 @@
           <summary>計算方式說明</summary>
           <ul>
             <li><strong>標的組合權重</strong>：Σ（各 ETF 市值 ÷ 組合總市值 × 該 ETF 內現股、期貨或選擇權權重；賣出選擇權以負值呈現）</li>
-            <li><strong>單日現股報酬貢獻（個百分點）</strong>：個股組合權重 × 該股單日收盤漲跌幅（%）；除權息日、無比價或衍生品部位不計入，並於摘要明列最大未計入持股</li>
+            <li><strong>單日現股價格貢獻（個百分點）</strong>以同日揭露的配置權重乘個股漲跌幅估算，未含現金股利及衍生品。若持股清單未核齊、日期不同、缺行情或遇除權息無比價，保留可查的單股資訊並暫停加總。此估值無法代表基金實際報酬。</li>
             <li><strong>ETF 兩兩加權重疊率</strong>：Σ min(ETF A 權重, ETF B 權重)，僅對共同持有現股取較小值加總</li>
           </ul>
         </details>
@@ -202,7 +239,7 @@
     <section id="view-lookup" class="hidden">
       <div class="hero">
         <h1>反查個股：誰最集中、誰買最多？</h1>
-        <p class="hero-sub">輸入台灣股票代號或名稱（例如 2330、台積電、聯發科、鴻海），同時支援「持股權重」與「估計持有金額（億元）」雙排序，並統計各投信合計持有金額。</p>
+        <p class="hero-sub">輸入台灣股票代號或名稱（例如 2330、台積電、聯發科、鴻海），同時支援「持股權重」與「估計持有金額」雙排序。優先使用同日股數乘收盤價，其次以同日基金規模乘揭露權重估算。凡估值不足或日期混用，合計列待核。</p>
       </div>
 
       <section class="panel">
@@ -217,7 +254,7 @@
           >
           <div class="filter-pills" role="group" aria-label="反查排序方式">
             <button type="button" class="pill-btn is-active" data-lookup-sort="weight">依持股權重（最集中）</button>
-            <button type="button" class="pill-btn" data-lookup-sort="value">依持有金額（買最多）</button>
+            <button type="button" class="pill-btn" data-lookup-sort="value">依估計持有金額</button>
           </div>
         </div>
         <div class="field-label" style="margin-top:0.25rem;">台股 ETF 最常持有的公司</div>
@@ -230,15 +267,15 @@
     <!-- VIEW 3: COMPETITOR OBSERVATORY & IMPORT -->
     <section id="view-universe" class="hidden">
       <div class="hero">
-        <h1>競品觀測站：投信市佔、規模淨申贖與持股異動</h1>
-        <p class="hero-sub">所有競品榜單與投信統計均嚴格讀取官方快照（不受本機自訂匯入影響），追蹤全台股股票型 ETF 規模變動、單日淨申贖（吸金能力）與各檔真實持股基準日異動。</p>
+        <h1>競品觀測站｜樣本占比、規模與持股異動</h1>
+        <p class="hero-sub">所有競品榜單與投信統計均嚴格讀取資料快照（不受本機自訂匯入影響），追蹤收錄的台股股票型 ETF 規模變動、單日淨申贖（吸金能力）與各檔真實持股基準日異動。</p>
       </div>
 
       <!-- Issuer Market Share Panel -->
       <section class="panel" aria-labelledby="issuerShareHeading">
         <div class="panel-head">
           <div>
-            <h2 id="issuerShareHeading" class="panel-title">投信市佔、規模與淨申贖總覽</h2>
+            <h2 id="issuerShareHeading" class="panel-title">投信樣本占比、規模與淨申贖總覽</h2>
             <p id="issuerShareMeta" class="panel-sub"></p>
           </div>
           <div class="btn-group">
@@ -255,8 +292,8 @@
                 <th class="num">合計規模（億）</th>
                 <th class="num">單日規模變動</th>
                 <th class="num">單日淨申贖估算</th>
-                <th class="num">市佔率</th>
-                <th>主力商品</th>
+                <th class="num">樣本占比</th>
+                <th>收錄商品</th>
               </tr>
             </thead>
             <tbody id="issuerSummaryBody"></tbody>
@@ -268,7 +305,7 @@
       <section class="panel" aria-labelledby="universeHeading">
         <div class="panel-head">
           <div>
-            <h2 id="universeHeading" class="panel-title">全台股股票型 ETF 規模排行（官方快照）</h2>
+            <h2 id="universeHeading" class="panel-title">收錄的台股股票型 ETF 規模排行（資料快照）</h2>
             <p id="universeMeta" class="panel-sub"></p>
           </div>
           <div class="btn-group">
@@ -316,7 +353,7 @@
         <div class="panel-head">
           <div>
             <h2 id="diffHeading" class="panel-title">單檔 ETF 持股與衍生品異動觀測</h2>
-            <p class="panel-sub">以該檔 ETF 的真實持股基準日進行比對；具股數／口數資料時區分實際增減持與純權重變動，僅有權重時標示「權重上升／下降」。</p>
+            <p class="panel-sub">依真實持股日比對股數與口數。僅在兩期都有數量且本期明列為零時標示剔除，缺列或日期不可比均列待核。</p>
           </div>
         </div>
 
@@ -338,8 +375,8 @@
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">自訂籃子匯入（僅供組合透視，不影響官方榜單）</h2>
-            <p class="panel-sub">匯入的自訂 ETF 使用獨立識別碼儲存於你的瀏覽器，即使輸入相同代號（如 0050）也絕不會覆蓋或改動上方官方榜單統計。</p>
+            <h2 class="panel-title">自訂籃子匯入（僅供組合透視，不影響競品榜單）</h2>
+            <p class="panel-sub">匯入的自訂 ETF 使用獨立識別碼儲存於你的瀏覽器，即使輸入相同代號（如 0050）也絕不會覆蓋或改動上方競品榜單統計。</p>
           </div>
           <button type="button" id="clearCustomBtn" class="btn btn-sm">清除自訂籃子</button>
         </div>
@@ -364,7 +401,7 @@
             </div>
           </div>
 
-          <label class="field-label" for="customCsv">成分股 CSV（每行：股票代號,公司名稱,權重%）</label>
+          <label class="field-label" for="customCsv">成分股 CSV（每行依序填股票代號,公司名稱,權重%,股數，最後一欄可省略）</label>
           <textarea
             id="customCsv"
             class="text-input"
@@ -387,6 +424,10 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <!-- ARCHIVE -->
+  <script src="./js/flow-core.js"></script>
+  <script src="./js/payout.js"></script>
+  <script src="./js/research.js"></script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

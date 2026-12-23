@@ -1,3 +1,58 @@
+// Publication at two decimal places does not establish absence.
+function disclosedQty(qty) {
+  return qty != null && String(qty).trim() && Number.isFinite(Number(qty)) ? Number(qty) : null;
+}
+
+export function isHeld(weight, qty) {
+  if (qty != null && String(qty).trim() && Number.isFinite(Number(qty))) return Number(qty) !== 0;
+  return Number.isFinite(Number(weight)) && Math.abs(Number(weight)) > 0;
+}
+
+function validDate(value) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+  const stamp=Date.parse(value);
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0,10)===value;
+}
+
+export function assessFund(f, day) {
+  const exact = validDate(day) && f.aumDate === day && f.aumSource && f.aumYi > 0;
+  const aligned = validDate(day) && f.unitsDate === day && f.navDate === day && f.units > 0 && f.nav > 0 && f.navKind !== "previous";
+  const aum = exact ? f.aumYi : aligned ? Math.round(f.units * f.nav / 1e6) / 100 : null;
+  const trusted = exact || aligned;
+  return {...f, complete: f.holdingsCoverage === 'verified' && validDate(f.date),
+    referenceAumYi: f.referenceAumYi ?? f.aumYi,
+    aumYi: aum, aumDate: trusted ? day : null,
+    aumBasis: exact ? f.aumSource + " " + day : aligned ? "同日單位數 × 淨值估算" :
+      (f.unitsDate && f.navDate && f.unitsDate !== f.navDate ? "單位與淨值不同日" : "單位日期或淨值日期待核"),
+    aumDayDeltaYi: aligned && f.previousAumVerified === true ? f.aumDayDeltaYi : null,
+    netFlowYi: aligned && f.unitChangeDate === day && Number.isFinite(f.unitChange)
+      ? Number((f.unitChange * f.nav / 1e8).toFixed(8)) : null};
+}
+
+export function normalizeSnapshot(snapshot) {
+  const day = snapshot.rankingDate;
+  const funds = Object.fromEntries(Object.entries(snapshot.funds).map(([k,f]) => [k, assessFund(f, day)]));
+  const rows = Object.values(funds);
+  const quotes=snapshot.quotes ?? {};
+  for (const f of rows) {
+    if(!f.date || f.priceDate===f.date && f.prices) continue;
+    const prices={};
+    for(const [ticker] of f.stocks || []) {
+      const market=quotes.markets?.[ticker];
+      const equityDate=market==="TWSE" ? quotes.twseDate : market==="TPEx" ? quotes.tpexDate :
+        quotes.twseDate===quotes.tpexDate ? quotes.twseDate || quotes.date : null;
+      if(equityDate===f.date && quotes.prices?.[ticker]>0) prices[ticker]=quotes.prices[ticker];
+    }
+    f.prices=prices;
+    f.priceDate=f.date;
+  }
+  const verified = rows.filter(f=>f.aumYi > 0);
+  const ranking = verified.length === rows.length;
+  for (const f of rows) f.aumRank=null;
+  if (ranking) verified.sort((a,b)=>b.aumYi-a.aumYi).forEach((f,i)=>{f.aumRank=i+1});
+  return {...snapshot, funds, stats: {...snapshot.stats, verifiedAum:verified.length, completeCount:rows.filter(f=>f.complete).length}};
+}
+
 /**
  * Institutional-grade portfolio analytics & competitor intelligence engine
  * for Taiwan ETF Holdings Lens.
@@ -48,11 +103,12 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
     const stockMap = new Map();
     for (const row of fund.stocks || []) {
       const [ticker, name, weight, qty = null] = row;
+      if (!isHeld(weight, qty)) continue;
       stockMap.set(ticker, {
         ticker,
         name,
         weight: Number(weight) || 0,
-        qty: qty !== undefined && qty !== null ? Number(qty) : null,
+        qty: disclosedQty(qty),
       });
     }
 
@@ -60,7 +116,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
     for (const row of getFundFutures(fund)) {
       const [ticker, name, weight, qty = null] = row;
       const w = Number(weight) || 0;
-      if (Math.abs(w) < 1e-9) continue;
+      if (!isHeld(w, qty)) continue;
       const key = `F:${ticker}`;
       const existing = derivMap.get(key);
       if (existing) {
@@ -72,7 +128,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
           name: normalizeDerivativeName(name),
           assetType: "future",
           weight: w,
-          qty: qty !== undefined && qty !== null ? Number(qty) : null,
+          qty: disclosedQty(qty),
         });
       }
     }
@@ -80,7 +136,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
     for (const row of getFundOptions(fund)) {
       const [ticker, name, weight, qty = null] = row;
       const w = Number(weight) || 0;
-      if (Math.abs(w) < 1e-9) continue;
+      if (!isHeld(w, qty)) continue;
       const key = `O:${ticker}`;
       const existing = derivMap.get(key);
       if (existing) {
@@ -92,7 +148,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
           name: String(name || "").trim(),
           assetType: "option",
           weight: w,
-          qty: qty !== undefined && qty !== null ? Number(qty) : null,
+          qty: disclosedQty(qty),
         });
       }
     }
@@ -129,12 +185,14 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
           weight: 0,
           value: 0,
           etfCount: 0,
+          holdingDates: new Set(),
         });
       }
       const entry = stockAgg.get(ticker);
+      entry.holdingDates.add(pm.fund.date || "");
       entry.weight += pm.ratio * info.weight;
       entry.value += pm.amount * (info.weight / 100);
-      if (info.weight > 0) entry.etfCount += 1;
+      if (isHeld(info.weight, info.qty)) entry.etfCount += 1;
     }
   }
 
@@ -147,36 +205,40 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
   const excludedHoldings = [];
 
   for (const entry of stockAgg.values()) {
-    const ret = Object.prototype.hasOwnProperty.call(returnsMap, entry.ticker)
-      ? Number(returnsMap[entry.ticker])
-      : null;
-    const price = Object.prototype.hasOwnProperty.call(pricesMap, entry.ticker)
-      ? Number(pricesMap[entry.ticker])
-      : null;
+    // Preserve individual quotes for inspection, even when a contribution cannot be calculated.
+    const ret = Number.isFinite(returnsMap[entry.ticker]) ? returnsMap[entry.ticker] : null;
+    const price = Number.isFinite(pricesMap[entry.ticker]) && pricesMap[entry.ticker] > 0 ? pricesMap[entry.ticker] : null;
     const market = marketsMap[entry.ticker] || "";
+    const referenceMarket = options.marketReference?.markets?.[entry.ticker];
+    const displayMarket = market || referenceMarket || "";
+    const marketLabel = displayMarket === "TWSE" ? "上市" : displayMarket === "TPEx" ? "上櫃" : "市場待核";
+    const marketReferenceDate = !market && referenceMarket ? options.marketReference.date : "";
     const quoteDate =
       market === "TWSE"
         ? twseDate
         : market === "TPEx"
         ? tpexDate
-        : twseDate && twseDate === tpexDate
-        ? twseDate
         : "";
-    const excludeReason =
-      ret === null ? excludedReasonsMap[entry.ticker] || (price ? "無比價／除權息" : "無當日行情") : "";
-    const impact = ret !== null ? (entry.weight * ret) / 100 : null;
+    const holdingDates = [...entry.holdingDates];
+    const quoteGap = excludedReasonsMap[entry.ticker] ||
+      (!validDate(quoteDate) ? "缺當日行情或市場日期"
+        : quotes?.date && quotes.date !== quoteDate ? "行情非本快照日"
+        : !price ? "缺收盤價" : ret === null ? "無比價／除權息" : "");
+    const excludeReason = quoteGap || (holdingDates.some(d=>d!==quoteDate) ? "持股日與行情日不符" : "");
+    const impact = !excludeReason ? (entry.weight * ret) / 100 : null;
 
-    if (ret !== null) {
+    if (impact !== null) {
       hasAnyQuote = true;
       quotedWeightSum += entry.weight;
       totalReturnImpact += impact;
       if (market) usedMarkets.add(market);
-    } else if (entry.weight > 0) {
+    } else {
       excludedHoldings.push({
         ticker: entry.ticker,
         name: entry.name,
         weight: entry.weight,
         reason: excludeReason,
+        marketLabel, marketReferenceDate, holdingDates, quoteGap:Boolean(quoteGap),
       });
     }
 
@@ -188,6 +250,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
         code: pm.code,
         name: pm.fund.name,
         complete: Boolean(pm.fund.complete),
+        holdingDate: pm.fund.date,
         fundWeight,
         qty: s ? s.qty : null,
         portfolioWeight: pm.ratio * fundWeight,
@@ -208,6 +271,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
       excludeReason,
       price,
       market,
+      marketLabel, marketReferenceDate, holdingDates,
       quoteDate,
       impact,
       breakdown,
@@ -235,7 +299,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
       const entry = derivAgg.get(key);
       entry.weight += pm.ratio * info.weight;
       entry.value += pm.amount * (info.weight / 100);
-      if (Math.abs(info.weight) > 0) entry.etfCount += 1;
+      if (isHeld(info.weight, info.qty)) entry.etfCount += 1;
     }
   }
 
@@ -335,7 +399,7 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
         const infoB = b.stockMap.get(ticker);
         if (!infoB) continue;
         const minW = Math.min(infoA.weight, infoB.weight);
-        if (minW <= 0) continue;
+        if (minW < 0) continue;
         overlapWeight += minW;
         common.push({
           ticker,
@@ -399,7 +463,11 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
     futuresEstImpact,
     totalDisclosedCashWeight,
     quotedWeightSum,
-    totalReturnImpact: hasAnyQuote ? totalReturnImpact : null,
+    excludedWeightSum: excludedHoldings.reduce((sum,h)=>sum+h.weight,0),
+    quoteGapCount: excludedHoldings.filter(h=>h.quoteGap).length,
+    quoteGapWeight: excludedHoldings.reduce((sum,h)=>sum+(h.quoteGap?h.weight:0),0),
+    totalReturnImpact: hasAnyQuote && !hasIncomplete && !hasDifferentDates && !excludedHoldings.length
+      ? totalReturnImpact : null,
     pairs,
     holdingDates,
     hasIncomplete,
@@ -412,23 +480,18 @@ export function analyzePortfolio(positions, funds, quotes, options = {}) {
 }
 
 /**
- * Aggregate strictly OFFICIAL Top 30 ETF universe by Issuer (投信公司).
+ * Aggregate strictly sample ETF universe by Issuer (投信公司).
  * Never affected by user custom CSV imports!
  */
 export function aggregateByIssuer(officialFunds, prevOfficialFunds = null) {
   const list = Object.values(officialFunds || {});
   const totalTopAum = list.reduce((s, f) => s + (Number(f.aumYi) || 0), 0);
 
+  const missingAum = list.filter(f => !(f.aumYi > 0)).length;
   const prevFundsCount = prevOfficialFunds ? Object.keys(prevOfficialFunds).length : 0;
-  const universeSizeChanged = Boolean(prevOfficialFunds && prevFundsCount !== list.length);
-
-  const prevByIssuer = new Map();
-  if (prevOfficialFunds && !universeSizeChanged) {
-    for (const f of Object.values(prevOfficialFunds)) {
-      const iss = f.issuer || "其他投信";
-      prevByIssuer.set(iss, (prevByIssuer.get(iss) || 0) + (Number(f.aumYi) || 0));
-    }
-  }
+  const addedFunds = prevOfficialFunds ? list.map(f=>f.code).filter(k=>!prevOfficialFunds[k]) : [];
+  const droppedFunds = prevOfficialFunds ? Object.keys(prevOfficialFunds).filter(k=>!officialFunds[k]) : [];
+  const universeSizeChanged = !!(addedFunds.length || droppedFunds.length);
 
   const map = new Map();
   for (const f of list) {
@@ -465,29 +528,27 @@ export function aggregateByIssuer(officialFunds, prevOfficialFunds = null) {
 
   const rows = Array.from(map.values()).map((g) => {
     g.funds.sort((a, b) => (b.aumYi || 0) - (a.aumYi || 0));
-    const prevAum = prevByIssuer.has(g.issuer) ? prevByIssuer.get(g.issuer) : null;
-    const aumDeltaYi = g.hasSameSourceDelta
-      ? Number(g.sameSourceDayDeltaYi.toFixed(2))
-      : prevAum !== null
-      ? Number((g.totalAumYi - prevAum).toFixed(2))
-      : null;
+    const aumDeltaYi = g.funds.every(f=>Number.isFinite(f.aumDayDeltaYi))
+      ? Number(g.sameSourceDayDeltaYi.toFixed(2)) : null;
+    const comparable = g.funds.every(f=>f.aumYi>0);
 
     return {
       issuer: g.issuer,
       fundCount: g.fundCount,
       activeCount: g.activeCount,
       passiveCount: g.passiveCount,
-      totalAumYi: Number(g.totalAumYi.toFixed(2)),
+      totalAumYi: comparable ? Number(g.totalAumYi.toFixed(2)) : null,
       aumDeltaYi,
-      netFlowYi: g.hasNetFlow ? Number(g.totalNetFlowYi.toFixed(2)) : null,
-      marketSharePct: totalTopAum > 0 ? (g.totalAumYi / totalTopAum) * 100 : 0,
-      topFunds: g.funds.slice(0, 3).map((x) => x.code),
+      netFlowYi: g.funds.every(f=>Number.isFinite(f.netFlowYi)) ? Number(g.totalNetFlowYi.toFixed(2)) : null,
+      marketSharePct: !missingAum && totalTopAum > 0 ? (g.totalAumYi / totalTopAum) * 100 : null,
+      topFunds: g.funds.map((x) => x.code),
     };
   });
 
   rows.sort((a, b) => b.totalAumYi - a.totalAumYi);
   return {
-    totalTopAum: Number(totalTopAum.toFixed(2)),
+    totalTopAum: missingAum ? null : Number(totalTopAum.toFixed(2)),
+    missingAum, addedFunds, droppedFunds,
     totalFundsCount: list.length,
     prevFundsCount,
     universeSizeChanged,
@@ -515,7 +576,7 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
         assetType: "stock",
         isDerivative: false,
         weight: Number(weight) || 0,
-        qty: qty !== undefined && qty !== null ? Number(qty) : null,
+        qty: disclosedQty(qty),
       });
     }
     for (const row of getFundFutures(fund)) {
@@ -524,7 +585,7 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
       const existing = m.get(key);
       if (existing) {
         existing.weight += Number(weight) || 0;
-        if (existing.qty !== null && qty !== null) existing.qty += Number(qty);
+        existing.qty = existing.qty != null && disclosedQty(qty) != null ? existing.qty + Number(qty) : null;
       } else {
         m.set(key, {
           ticker,
@@ -532,7 +593,7 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
           assetType: "future",
           isDerivative: true,
           weight: Number(weight) || 0,
-          qty: qty !== undefined && qty !== null ? Number(qty) : null,
+          qty: disclosedQty(qty),
         });
       }
     }
@@ -542,7 +603,7 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
       const existing = m.get(key);
       if (existing) {
         existing.weight += Number(weight) || 0;
-        if (existing.qty !== null && qty !== null) existing.qty += Number(qty);
+        existing.qty = existing.qty != null && disclosedQty(qty) != null ? existing.qty + Number(qty) : null;
       } else {
         m.set(key, {
           ticker,
@@ -550,7 +611,7 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
           assetType: "option",
           isDerivative: true,
           weight: Number(weight) || 0,
-          qty: qty !== undefined && qty !== null ? Number(qty) : null,
+          qty: disclosedQty(qty),
         });
       }
     }
@@ -571,20 +632,21 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
   for (const key of allKeys) {
     const c = currMap.get(key);
     const p = prevMap.get(key);
-    const currW = c ? c.weight : 0;
-    const prevW = p ? p.weight : 0;
-    const currQty = c ? c.qty : null;
-    const prevQty = p ? p.qty : null;
-    const delta = Number((currW - prevW).toFixed(4));
-    const qtyDelta =
-      currQty !== null && prevQty !== null ? currQty - prevQty : null;
+    const currW = c ? c.weight : null;
+    const prevW = p ? p.weight : null;
+    const currQty = c && Number.isFinite(c.qty) ? c.qty : null;
+    const prevQty = p && Number.isFinite(p.qty) ? p.qty : null;
+    const dated = validDate(prev.date) && validDate(curr.date) && prev.date < curr.date;
+    const delta = c && p && dated ? Number((currW - prevW).toFixed(4)) : null;
+    const qtyDelta = dated && currQty !== null && prevQty !== null ? currQty-prevQty : null;
     if (qtyDelta !== null) hasShareComparison = true;
-
     let status = "flat";
-    if (!p && Math.abs(currW) > 0) {
+    if (!c || !p || !dated || qtyDelta === null) {
+      status = "unknown";
+    } else if (prevQty === 0 && currQty !== 0) {
       status = "new";
       addedCount += 1;
-    } else if (!c && Math.abs(prevW) > 0) {
+    } else if (currQty === 0 && prevQty !== 0) {
       status = "removed";
       removedCount += 1;
     } else if (delta >= 0.01) {
@@ -616,6 +678,11 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
       Math.abs(b.currWeight) - Math.abs(a.currWeight)
   );
 
+  const unknownCount = changes.filter(x=>x.status==="unknown").length;
+  const aumComparable = !!(validDate(curr.aumDate) && validDate(prev.aumDate) && curr.aumDate > prev.aumDate &&
+      curr.aumYi > 0 && prev.aumYi > 0 && curr.aumDate === curr.date && prev.aumDate === prev.date);
+  const compareDerivatives = !!(validDate(curr.date) && validDate(prev.date) && prev.date < curr.date &&
+    !curr.derivativesUnverified && !prev.derivativesUnverified);
   const currFut = Number(curr.futuresNetSum ?? curr.derivativesSum) || 0;
   const prevFut = Number(prev.futuresNetSum ?? prev.derivativesSum) || 0;
   const currOpt = Number(curr.optionsNetSum) || 0;
@@ -629,20 +696,14 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
     prevHoldingDate: prev.date || "",
     sameHoldingDate: Boolean(curr.date && curr.date === prev.date),
     hasShareComparison,
-    aumCurr: Number(curr.aumYi) || 0,
-    aumPrev: Number(prev.aumYi) || 0,
-    aumDelta:
-      curr.aumDayDeltaYi !== null && curr.aumDayDeltaYi !== undefined
-        ? Number(curr.aumDayDeltaYi)
-        : Number(((Number(curr.aumYi) || 0) - (Number(prev.aumYi) || 0)).toFixed(2)),
-    netFlowYi:
-      curr.netFlowYi !== null && curr.netFlowYi !== undefined
-        ? Number(curr.netFlowYi)
-        : null,
-    futCurr: currFut,
-    futDelta: Number((currFut - prevFut).toFixed(2)),
-    optCurr: currOpt,
-    optDelta: Number((currOpt - prevOpt).toFixed(2)),
+    unknownCount,
+    aumCurr: curr.aumYi ?? null, aumPrev: prev.aumYi ?? null,
+    aumDelta: aumComparable ? Number((curr.aumYi-prev.aumYi).toFixed(2)) : null,
+    netFlowYi: null,  // a single day's flow is not an interval flow
+    futCurr: curr.derivativesUnverified ? null : currFut,
+    futDelta: compareDerivatives ? Number((currFut - prevFut).toFixed(2)) : null,
+    optCurr: curr.derivativesUnverified ? null : currOpt,
+    optDelta: compareDerivatives ? Number((currOpt - prevOpt).toFixed(2)) : null,
     addedCount,
     removedCount,
     weightUpCount,
@@ -652,7 +713,7 @@ export function compareFundSnapshots(code, currFunds, prevFunds) {
 }
 
 /**
- * Reverse lookup strictly against OFFICIAL Top 30 ETFs.
+ * Reverse lookup strictly against sample ETFs.
  * Computes both concentration (weight %) AND estimated NTD holding value (億元),
  * plus issuer-level total holding value aggregation!
  */
@@ -665,6 +726,7 @@ export function reverseLookupStock(query, officialFunds, sortBy = "weight") {
     const aumYi = Number(fund.aumYi) || 0;
     for (const row of fund.stocks || []) {
       const [ticker, name, weight, qty = null] = row;
+      if (!isHeld(weight, qty)) continue;
       const matchTicker = normalizeText(ticker).includes(q);
       const matchName = normalizeText(name).includes(q);
       if (!matchTicker && !matchName) continue;
@@ -673,17 +735,20 @@ export function reverseLookupStock(query, officialFunds, sortBy = "weight") {
         stockMap.set(ticker, { ticker, name, holders: [] });
       }
       const wt = Number(weight) || 0;
-      const holdingValueYi = Number(((aumYi * wt) / 100).toFixed(2));
+      const price = fund.prices?.[ticker];
+      const holdingValueYi = qty > 0 && price > 0 && validDate(fund.date) && fund.priceDate === fund.date
+        ? qty * price / 1e8
+        : aumYi > 0 && wt > 0 && fund.aumDate && fund.aumDate === fund.date ? aumYi * wt / 100 : null;
       stockMap.get(ticker).holders.push({
         code: fund.code,
         fundName: fund.name,
         issuer: fund.issuer || "其他投信",
         strategy: fund.strategy,
-        aumYi,
+        aumYi: aumYi || null,
         aumRank: fund.aumRank,
         weight: wt,
         holdingValueYi,
-        qty: qty !== undefined && qty !== null ? Number(qty) : null,
+        qty: disclosedQty(qty),
         date: fund.date || "",
       });
     }
@@ -701,7 +766,7 @@ export function reverseLookupStock(query, officialFunds, sortBy = "weight") {
     const issMap = new Map();
     let totalHoldingValueYi = 0;
     for (const h of item.holders) {
-      totalHoldingValueYi += h.holdingValueYi;
+      if (h.holdingValueYi != null) totalHoldingValueYi += h.holdingValueYi;
       if (!issMap.has(h.issuer)) {
         issMap.set(h.issuer, { issuer: h.issuer, totalValueYi: 0, fundCount: 0, codes: [] });
       }
@@ -710,12 +775,14 @@ export function reverseLookupStock(query, officialFunds, sortBy = "weight") {
       g.fundCount += 1;
       g.codes.push(h.code);
     }
-    item.totalHoldingValueYi = Number(totalHoldingValueYi.toFixed(2));
+    const sameDay = new Set(item.holders.map(h=>h.date)).size===1;
+    const valued = sameDay && item.holders.every(h=>h.holdingValueYi!=null);
+    item.totalHoldingValueYi = valued ? totalHoldingValueYi : null;
     item.issuerBreakdown = Array.from(issMap.values())
       .map((g) => ({
         ...g,
-        totalValueYi: Number(g.totalValueYi.toFixed(2)),
-        sharePct: totalHoldingValueYi > 0 ? (g.totalValueYi / totalHoldingValueYi) * 100 : 0,
+        totalValueYi: !sameDay || item.holders.some(h=>h.issuer===g.issuer && h.holdingValueYi==null) ? null : g.totalValueYi,
+        sharePct: valued && totalHoldingValueYi > 0 ? (g.totalValueYi / totalHoldingValueYi) * 100 : null,
       }))
       .sort((a, b) => b.totalValueYi - a.totalValueYi);
   }
@@ -730,14 +797,15 @@ export function reverseLookupStock(query, officialFunds, sortBy = "weight") {
 }
 
 /**
- * Get the most frequently held stocks across official Top 30 ETFs.
+ * Get the most frequently held stocks across sample ETFs.
  */
 export function getPopularStocks(officialFunds, limit = 12) {
   const counts = new Map();
   for (const fund of Object.values(officialFunds || {})) {
     const aumYi = Number(fund.aumYi) || 0;
     for (const row of fund.stocks || []) {
-      const [ticker, name, weight] = row;
+      const [ticker, name, weight, qty] = row;
+      if (!isHeld(weight, qty)) continue;
       if (!counts.has(ticker)) {
         counts.set(ticker, { ticker, name, etfCount: 0, totalValueYi: 0 });
       }
@@ -753,7 +821,7 @@ export function getPopularStocks(officialFunds, limit = 12) {
 
 /**
  * Parse custom CSV text (`代號,名稱,權重`) into an isolated custom fund object.
- * Uses dedicated ID `custom:<CODE>` so it NEVER overwrites or pollutes official Top 30 funds!
+ * Uses dedicated ID `custom:<CODE>` so it NEVER overwrites or pollutes sample funds!
  */
 export function parseCustomEtfCsv({ code, name, issuer, date, csvText }) {
   const cleanCode = String(code || "").trim().toUpperCase();
@@ -775,11 +843,12 @@ export function parseCustomEtfCsv({ code, name, issuer, date, csvText }) {
     const ticker = parts[0].toUpperCase();
     const secName = parts[1];
     const wt = Number(parts[2].replace(/%/g, "").replace(/,/g, ""));
-    if (!ticker || !secName || !Number.isFinite(wt) || wt <= 0) continue;
+    const qty = disclosedQty(parts[3]);
+    if (!ticker || !secName || !parts[2] || !Number.isFinite(wt) || wt < 0 || !isHeld(wt,qty) || (qty != null && qty<0)) continue;
     if (ticker === "代號" || ticker === "CODE" || ticker === "TICKER") continue;
     if (seen.has(ticker)) continue;
     seen.add(ticker);
-    stocks.push([ticker, secName, Number(wt.toFixed(4)), null]);
+    stocks.push([ticker, secName, Number(wt.toFixed(4)), qty]);
   }
 
   if (stocks.length === 0) {
@@ -799,7 +868,7 @@ export function parseCustomEtfCsv({ code, name, issuer, date, csvText }) {
     aumYi: 0,
     aumRank: 999,
     date: date || new Date().toISOString().slice(0, 10),
-    complete: stockWeightSum >= 65,
+    complete: false,
     stocks,
     stockWeightSum,
     futures: [],

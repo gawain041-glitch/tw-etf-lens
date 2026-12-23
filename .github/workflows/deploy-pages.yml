@@ -3,9 +3,7 @@ name: Deploy Static Site to GitHub Pages
 on:
   push:
     branches: ["main"]
-  workflow_run:
-    workflows: ["Update ETF Snapshot"]
-    types: [completed]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -20,13 +18,23 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate current data and stage public files only
+        run: |
+          node scripts/verify-current.cjs
+          mkdir _site
+          cp -r index.html js css data _site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -34,7 +42,7 @@ jobs:
       - name: Upload static site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: "_site"
 
   deploy:
     needs: build

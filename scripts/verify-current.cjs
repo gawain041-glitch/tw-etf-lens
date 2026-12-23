@@ -1,0 +1,51 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const F=require('../js/flow-core.js'),P=require('../js/payout.js');
+const read=p=>JSON.parse(fs.readFileSync(__dirname+'/../data/'+p+'.json','utf8'));
+const index=read('history/index'), latest=read('snapshot'), e=read('research'),snapshots={};
+assert(index.latest && index.latest===latest.rankingDate && index.latest===index.dates[0].date);
+assert.deepEqual(index.dates.map(r=>r.date),[...new Set(index.dates.map(r=>r.date))].sort().reverse());
+const trading=e.dates;
+assert.deepEqual([...new Set(trading)].sort(),trading);
+assert.equal(trading.at(-1),e.through);
+for(const info of index.dates){
+  const d=info.date;
+  assert.match(d,/^\d{4}-\d\d-\d\d$/);
+  const s=read('history/'+d),q=s.quotes;
+  snapshots[d]=s;
+  assert.equal(s.rankingDate,d);
+  assert.equal(info.latestHoldingDate,s.latestHoldingDate);
+  assert.equal(info.totalFunds,Object.keys(s.funds).length);
+  assert.equal(info.completeCount,Object.values(s.funds).filter(f=>f.complete).length);
+  assert.equal(s.stats.quotedStocks,Object.keys(q.prices).length);
+  assert.equal(q.twseDate,info.twseDate);
+  assert.equal(q.tpexDate,info.tpexDate);
+  assert(q.twseDate===d && q.tpexDate===d && q.date===d && q.datesMatch===true,'上市櫃日期不完整 '+d);
+  for(const [c,v] of Object.entries(q.prices)){
+    assert(Number.isFinite(v)&&v>0&&['TWSE','TPEx'].includes(q.markets[c]),d+' '+c);
+    assert(Number.isFinite(q.returns[c])!==Boolean(q.excludedReasons[c]),d+' 報酬與排除原因不符 '+c);
+  }
+}
+assert.deepEqual(latest,snapshots[index.latest]);
+const archive=F.prepare(snapshots,e);
+P.validateEvents(archive.events);
+const d=index.latest;
+const missing=new Set(Object.values(latest.funds).flatMap(f=>f.stocks.filter(r=>!latest.quotes.prices[r[0]]).map(r=>r[0])));
+assert.equal(latest.quality.date,d);
+assert.deepEqual(latest.quality.missing,[...missing].sort());
+assert(['partial','complete'].includes(latest.quality.status));
+assert.equal(latest.quality.status==='partial', latest.quality.warnings.length>0);
+if(missing.size||e.through!==d||Object.values(latest.funds).some(f=>f.date!==d||!f.complete))assert.equal(latest.quality.status,'partial');
+for(const mode of ['issuer','snapshot']){
+  const rows=F.selectRows(archive,mode);
+  F.validate(rows,archive.events);
+  const p=F.period(rows,archive.days,d,d);
+  for(const item of p.filter(r=>r.complete)){
+    assert(Math.abs(item.aumDeltaYi-item.flowYi-item.dividendYi-item.pnlYi)<1e-6);
+    if(mode==='issuer')assert(item.path.every(t=>t.a.level==='投信核對'&&t.b.level==='投信核對'));
+  }
+  console.log(d,mode,p.filter(r=>r.complete).length,'/',p.length);
+}
+console.log('檔案一致',index.dates.length,'日，最新收盤',latest.stats.quotedStocks,'/',latest.stats.uniqueStocks, latest.quality.status);
+for (const warning of latest.quality.warnings) console.log('待核',String(warning).replace(/[\r\n]/g,' '));
