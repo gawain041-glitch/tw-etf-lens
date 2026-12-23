@@ -1,12 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),F=require('../js/flow-core.js');
-const ix=require('../data/history/index.json'), e=require('../data/research.json');
-const snap=Object.fromEntries(ix.dates.filter(d=>d.date<=e.through).map(({date})=>[date,require('../data/history/'+date+'.json')]));
+const e=require('../data/research.json');
+// Keep deterministic regression cases when the live 60-session archive rolls.
+// scripts/verify-current.cjs also reconciles every live snapshot on each update.
+const snap=require('./flow-sample.json');
 const d=F.prepare(snap,e), real=F.selectRows(d,'issuer'), observation=F.selectRows(d,'snapshot');
 const day=(code,mode=real,from='2026-12-22')=>F.period(mode,d.days,from,'2026-12-22').find(x=>x.code===code);
 const near=(v,x)=>assert(Math.abs(v-x)<1e-7,v+' != '+x);
 test('投信占比採全期相同樣本，兩期均合計百分之百，缺值不視為零',()=>{
  const p=F.period(real,d.days,'2026-12-22','2026-12-22'),{base,companies}=F.companyShare(p);
- assert.equal(base.count,4);assert.equal(base.size,83);
+ assert.equal(base.count,4);assert.equal(base.size,5);
  const good=companies.filter(x=>x.count);assert.equal(good.length,2);
  for(const k of ['startPct','endPct','pp'])near(good.reduce((s,x)=>s+x[k],0),k==='pp'?0:100);
  for(const x of companies.filter(x=>!x.count))assert.equal(x.endPct,null);

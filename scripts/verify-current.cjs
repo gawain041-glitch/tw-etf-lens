@@ -31,6 +31,16 @@ assert.deepEqual(latest,snapshots[index.latest]);
 const archive=F.prepare(snapshots,e);
 P.validateEvents(archive.events);
 const d=index.latest;
+const knownFacts=new Set(e.facts.filter(r=>r.date===d&&!r.calc).map(r=>r.code));
+const missingEvidence=['0050','0056','00713','00919'].some(c=>!knownFacts.has(c)) ||
+  Object.values(e.quote).some(series=>!(series[d]>0));
+if(missingEvidence)assert.equal(latest.quality.status,'partial','投信清單或 ETF 收盤價缺資料');
+const held=new Set(Object.values(latest.funds).flatMap(f=>f.stocks.map(r=>r[0])));
+assert.equal(latest.stats.uniqueStocks,held.size);
+assert.equal(latest.stats.totalFunds,Object.keys(latest.funds).length);
+assert(held.size>0&&latest.stats.quotedStocks>=held.size*.95);
+assert.deepEqual(new Set(Object.values(latest.quotes.markets)),new Set(['TWSE','TPEx']));
+for(const c of Object.keys(latest.quotes.prices))assert(held.has(c));
 const missing=new Set(Object.values(latest.funds).flatMap(f=>f.stocks.filter(r=>!latest.quotes.prices[r[0]]).map(r=>r[0])));
 assert.equal(latest.quality.date,d);
 assert.deepEqual(latest.quality.missing,[...missing].sort());

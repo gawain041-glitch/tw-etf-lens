@@ -582,10 +582,11 @@ def apply_prev_nav_fallback(
 
 def fetch_twse_mi_index(
     session: requests.Session,
+    day: str,
 ) -> tuple[str, dict[str, float], dict[str, float], dict[str, str], float | None]:
     """Fetch same-day TWSE closing quotes, ex-dividend reasons, and TAIEX daily return."""
     url = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json"
-    r = session.get(url, timeout=25)
+    r = session.get(url+"&date="+day.replace("-",""), timeout=25)
     r.raise_for_status()
     r.encoding = "utf-8"
     payload = r.json()
@@ -693,7 +694,7 @@ def fetch_quotes(session: requests.Session, day: str, held: set[str]) -> dict[st
     taiex_return: float | None = None
 
     try:
-        mi_date, mi_ret, mi_px, mi_exc, mi_taiex = fetch_twse_mi_index(session)
+        mi_date, mi_ret, mi_px, mi_exc, mi_taiex = fetch_twse_mi_index(session,day)
         if len(mi_px)>500 and mi_date==day:
             price_source="https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date="+day.replace("-", "")
             twse_date, twse_returns, twse_prices, twse_excluded, taiex_return = (

@@ -20,6 +20,8 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      manifest: ${{ steps.assets.outputs.manifest }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,10 +33,14 @@ jobs:
         with:
           node-version: 24
       - name: Validate current data and stage public files only
+        id: assets
         run: |
           node scripts/verify-current.cjs
           mkdir _site
           cp -r index.html js css data _site/
+          echo 'manifest<<DIGESTS' >> "$GITHUB_OUTPUT"
+          sha256sum index.html js/flow-core.js js/research.js js/app.js js/analytics.js data/snapshot.json data/research.json data/history/index.json >> "$GITHUB_OUTPUT"
+          echo DIGESTS >> "$GITHUB_OUTPUT"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -54,3 +60,26 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Confirm deployed pages and data match the verified build
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          DIGESTS: ${{ needs.build.outputs.manifest }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,time,urllib.request
+          url=os.environ['SITE_URL'].rstrip('/')+'/'
+          pending=dict(reversed(line.split()) for line in os.environ['DIGESTS'].splitlines())
+          assert len(pending)==8
+          for attempt in range(6):
+              for path,digest in list(pending.items()):
+                  try:
+                      with urllib.request.urlopen(url+path+'?v='+digest[:14],timeout=15) as r:
+                          if hashlib.sha256(r.read()).hexdigest()==digest:
+                              print('Online verified',path)
+                              del pending[path]
+                  except OSError as exc:
+                      print(path,type(exc).__name__)
+              if not pending: break
+              time.sleep(10)
+          if pending: raise SystemExit('Published files pending validation: '+', '.join(pending))
+          PY

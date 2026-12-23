@@ -1,0 +1,392 @@
+{
+  "2026-12-15": {
+    "rankingDate": "2026-12-15",
+    "funds": {
+      "0050": {
+        "code": "0050",
+        "name": "元大台灣50",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 26961000000,
+        "unitChange": 110000000,
+        "navDate": "2026-12-15",
+        "nav": 84.68,
+        "navPrev": 86.97,
+        "strategy": "被動式"
+      },
+      "0056": {
+        "code": "0056",
+        "name": "元大高股息",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 15912534000,
+        "unitChange": 47500000,
+        "navDate": "2026-12-15",
+        "nav": 43.13,
+        "navPrev": 44.37,
+        "strategy": "被動式"
+      },
+      "00919": {
+        "code": "00919",
+        "name": "群益台灣精選高息",
+        "issuer": "群益投信",
+        "market": "上市",
+        "units": 21343635000,
+        "unitChange": 202500000,
+        "navDate": "2026-12-15",
+        "nav": 25.75,
+        "navPrev": 26.41,
+        "strategy": "被動式"
+      },
+      "00713": {
+        "code": "00713",
+        "name": "元大台灣高息低波",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 1695012000,
+        "unitChange": 500000,
+        "navDate": "2026-12-15",
+        "nav": 58.2,
+        "navPrev": 59.01,
+        "strategy": "被動式"
+      },
+      "00961": {
+        "code": "00961",
+        "name": "FT臺灣永續高息",
+        "issuer": "富蘭克林華美投信",
+        "market": "上市",
+        "units": 757011000,
+        "unitChange": -500000,
+        "navDate": "2026-12-15",
+        "nav": 11.34,
+        "navPrev": 11.49,
+        "strategy": "被動式"
+      }
+    }
+  },
+  "2026-12-16": {
+    "rankingDate": "2026-12-16",
+    "funds": {
+      "0050": {
+        "code": "0050",
+        "name": "元大台灣50",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 27059000000,
+        "unitChange": 98000000,
+        "navDate": "2026-12-16",
+        "nav": 86.28,
+        "navPrev": 84.68,
+        "strategy": "被動式"
+      },
+      "0056": {
+        "code": "0056",
+        "name": "元大高股息",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 15926534000,
+        "unitChange": 14000000,
+        "navDate": "2026-12-16",
+        "nav": 43.92,
+        "navPrev": 43.12,
+        "strategy": "被動式"
+      },
+      "00919": {
+        "code": "00919",
+        "name": "群益台灣精選高息",
+        "issuer": "群益投信",
+        "market": "上市",
+        "units": 21518135000,
+        "unitChange": 174500000,
+        "navDate": "2026-12-16",
+        "nav": 24.79,
+        "navPrev": 25.74,
+        "strategy": "被動式"
+      },
+      "00713": {
+        "code": "00713",
+        "name": "元大台灣高息低波",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 1697512000,
+        "unitChange": 2500000,
+        "navDate": "2026-12-16",
+        "nav": 58.26,
+        "navPrev": 58.2,
+        "strategy": "被動式"
+      },
+      "00961": {
+        "code": "00961",
+        "name": "FT臺灣永續高息",
+        "issuer": "富蘭克林華美投信",
+        "market": "上市",
+        "units": 758511000,
+        "unitChange": 1500000,
+        "navDate": "2026-12-16",
+        "nav": 11.63,
+        "navPrev": 11.37,
+        "strategy": "被動式"
+      }
+    }
+  },
+  "2026-12-17": {
+    "rankingDate": "2026-12-17",
+    "funds": {
+      "0050": {
+        "code": "0050",
+        "name": "元大台灣50",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 27059000000,
+        "unitChange": 0,
+        "navDate": "2026-12-17",
+        "nav": 89.55,
+        "navPrev": 86.27,
+        "strategy": "被動式"
+      },
+      "0056": {
+        "code": "0056",
+        "name": "元大高股息",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 15945034000,
+        "unitChange": 18500000,
+        "navDate": "2026-12-17",
+        "nav": 45.22,
+        "navPrev": 43.92,
+        "strategy": "被動式"
+      },
+      "00919": {
+        "code": "00919",
+        "name": "群益台灣精選高息",
+        "issuer": "群益投信",
+        "market": "上市",
+        "units": 21679135000,
+        "unitChange": 161000000,
+        "navDate": "2026-12-17",
+        "nav": 25.52,
+        "navPrev": 24.8,
+        "strategy": "被動式"
+      },
+      "00713": {
+        "code": "00713",
+        "name": "元大台灣高息低波",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 1701512000,
+        "unitChange": 4000000,
+        "navDate": "2026-12-17",
+        "nav": 58.63,
+        "navPrev": 58.25,
+        "strategy": "被動式"
+      },
+      "00961": {
+        "code": "00961",
+        "name": "FT臺灣永續高息",
+        "issuer": "富蘭克林華美投信",
+        "market": "上市",
+        "units": 758011000,
+        "unitChange": -500000,
+        "navDate": "2026-12-17",
+        "nav": 11.9,
+        "navPrev": 11.63,
+        "strategy": "被動式"
+      }
+    }
+  },
+  "2026-12-18": {
+    "rankingDate": "2026-12-18",
+    "funds": {
+      "0050": {
+        "code": "0050",
+        "name": "元大台灣50",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 27060500000,
+        "unitChange": 1500000,
+        "navDate": "2026-12-18",
+        "nav": 90.19,
+        "navPrev": 89.55,
+        "strategy": "被動式"
+      },
+      "0056": {
+        "code": "0056",
+        "name": "元大高股息",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 15951034000,
+        "unitChange": 6000000,
+        "navDate": "2026-12-18",
+        "nav": 44.74,
+        "navPrev": 45.23,
+        "strategy": "被動式"
+      },
+      "00919": {
+        "code": "00919",
+        "name": "群益台灣精選高息",
+        "issuer": "群益投信",
+        "market": "上市",
+        "units": 21680135000,
+        "unitChange": 1000000,
+        "navDate": "2026-12-18",
+        "nav": 25.62,
+        "navPrev": 25.51,
+        "strategy": "被動式"
+      },
+      "00713": {
+        "code": "00713",
+        "name": "元大台灣高息低波",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 1703012000,
+        "unitChange": 1500000,
+        "navDate": "2026-12-18",
+        "nav": 58.95,
+        "navPrev": 58.62,
+        "strategy": "被動式"
+      },
+      "00961": {
+        "code": "00961",
+        "name": "FT臺灣永續高息",
+        "issuer": "富蘭克林華美投信",
+        "market": "上市",
+        "units": 754511000,
+        "unitChange": -3500000,
+        "navDate": "2026-12-18",
+        "nav": 11.96,
+        "navPrev": 11.89,
+        "strategy": "被動式"
+      }
+    }
+  },
+  "2026-12-21": {
+    "rankingDate": "2026-12-21",
+    "funds": {
+      "0050": {
+        "code": "0050",
+        "name": "元大台灣50",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 27080000000,
+        "unitChange": 19500000,
+        "navDate": "2026-12-21",
+        "nav": 92.95,
+        "navPrev": 90.19,
+        "strategy": "被動式"
+      },
+      "0056": {
+        "code": "0056",
+        "name": "元大高股息",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 15967034000,
+        "unitChange": 16000000,
+        "navDate": "2026-12-21",
+        "nav": 45.67,
+        "navPrev": 44.73,
+        "strategy": "被動式"
+      },
+      "00919": {
+        "code": "00919",
+        "name": "群益台灣精選高息",
+        "issuer": "群益投信",
+        "market": "上市",
+        "units": 21682635000,
+        "unitChange": 2500000,
+        "navDate": "2026-12-21",
+        "nav": 26.22,
+        "navPrev": 25.62,
+        "strategy": "被動式"
+      },
+      "00713": {
+        "code": "00713",
+        "name": "元大台灣高息低波",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 1705012000,
+        "unitChange": 2000000,
+        "navDate": "2026-12-21",
+        "nav": 58.24,
+        "navPrev": 58.91,
+        "strategy": "被動式"
+      },
+      "00961": {
+        "code": "00961",
+        "name": "FT臺灣永續高息",
+        "issuer": "富蘭克林華美投信",
+        "market": "上市",
+        "units": 750511000,
+        "unitChange": -4000000,
+        "navDate": "2026-12-21",
+        "nav": 12.2,
+        "navPrev": 11.96,
+        "strategy": "被動式"
+      }
+    }
+  },
+  "2026-12-22": {
+    "rankingDate": "2026-12-22",
+    "funds": {
+      "0050": {
+        "code": "0050",
+        "name": "元大台灣50",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 27099000000,
+        "unitChange": 19000000,
+        "navDate": "2026-12-22",
+        "nav": 90.53,
+        "navPrev": 92.95,
+        "strategy": "被動式"
+      },
+      "0056": {
+        "code": "0056",
+        "name": "元大高股息",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 15975534000,
+        "unitChange": 8500000,
+        "navDate": "2026-12-22",
+        "nav": 45.09,
+        "navPrev": 45.67,
+        "strategy": "被動式"
+      },
+      "00919": {
+        "code": "00919",
+        "name": "群益台灣精選高息",
+        "issuer": "群益投信",
+        "market": "上市",
+        "units": 21682635000,
+        "unitChange": 0,
+        "navDate": "2026-12-22",
+        "nav": 26.12,
+        "navPrev": 26.21,
+        "strategy": "被動式"
+      },
+      "00713": {
+        "code": "00713",
+        "name": "元大台灣高息低波",
+        "issuer": "元大投信",
+        "market": "上市",
+        "units": 1705512000,
+        "unitChange": 500000,
+        "navDate": "2026-12-22",
+        "nav": 57.93,
+        "navPrev": 58.21,
+        "strategy": "被動式"
+      },
+      "00961": {
+        "code": "00961",
+        "name": "FT臺灣永續高息",
+        "issuer": "富蘭克林華美投信",
+        "market": "上市",
+        "units": 750511000,
+        "unitChange": 0,
+        "navDate": "2026-12-22",
+        "nav": 12.26,
+        "navPrev": 12.2,
+        "strategy": "被動式"
+      }
+    }
+  }
+}

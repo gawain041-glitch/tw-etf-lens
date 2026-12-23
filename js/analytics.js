@@ -29,9 +29,25 @@ export function assessFund(f, day) {
       ? Number((f.unitChange * f.nav / 1e8).toFixed(8)) : null};
 }
 
-export function normalizeSnapshot(snapshot) {
+export function normalizeSnapshot(snapshot, research) {
   const day = snapshot.rankingDate;
-  const funds = Object.fromEntries(Object.entries(snapshot.funds).map(([k,f]) => [k, assessFund(f, day)]));
+  const observations = new Map();
+  for (const row of research?.facts || []) {
+    if (row.date !== day || row.calc) continue;
+    observations.set(row.code,observations.has(row.code) ? null : row);
+  }
+  const funds = Object.fromEntries(Object.entries(snapshot.funds).map(([k,f]) => {
+    const r = observations.get(k);
+    if (!r || k!==f.code || !/^https:\/\//.test(r.source) ||
+        !Number.isSafeInteger(r.units) || r.units<=0 || !Number.isFinite(r.aum) || r.aum<=0 ||
+        !Number.isFinite(r.nav) || r.nav<=0 || Math.abs(r.aum/r.units-r.nav)>.005001)
+      return [k,assessFund(f,day)];
+    const change=Number.isSafeInteger(r.change) && r.units-r.change>0 ? r.change : null;
+    return [k,assessFund({...f,referenceAumYi:f.aumYi,aumYi:r.aum/1e8,
+      aumSource:"投信公告",aumDate:day,aumSourceUrl:r.source,units:r.units,unitsDate:day,
+      nav:r.nav,navDate:day,navKind:"official",unitChange:change,unitChangeDate:change==null ? null : day,
+      previousAumVerified:false,aumPrevYi:null,navPrev:null},day)];
+  }));
   const rows = Object.values(funds);
   const quotes=snapshot.quotes ?? {};
   for (const f of rows) {

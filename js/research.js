@@ -135,7 +135,9 @@ function attach(){
 async function initialise(){
  try{
   const read=async path=>{let res=await fetch('./data/'+path,{cache:'no-store'});if(!res.ok)throw Error(path+' 未讀取');return res.json()};
-  const embed=window.ETF_ARCHIVE, e=embed?.research||await read('research.json');
+  const embed=window.ETF_ARCHIVE;
+  window.etfResearchReady=embed?.research||read('research.json');
+  const e=await window.etfResearchReady;
   const ix=embed?.index||await read('history/index.json');
   const snapshots=embed?.snapshots||Object.fromEntries(await Promise.all(ix.dates.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)).slice(0,60).map(async x=>[x.date,await read('history/'+x.date+'.json')])));
   archive=F.prepare(snapshots,e);archive.through=e.through;window.Payout.validateEvents(archive.events);

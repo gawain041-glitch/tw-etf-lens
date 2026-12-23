@@ -4,6 +4,21 @@ const assert=require('node:assert/strict');
 const F=require('../js/flow-core.js');
 const date='2026-12-23', old='2026-12-22';
 const positions=[{id:'00961',amount:100}];
+test('競品規模與資金流用同日投信公告，保留快照，不補猜缺值',async()=>{
+ const {normalizeSnapshot}=await import('../js/analytics.js');
+ const row={date,code:'00919',units:21689635000,nav:25.92,change:500000,aum:562245700832,source:'https://www.capitalfund.com.tw/etf/product/detail/195/buyback'};
+ const s={rankingDate:date,funds:{'00919':{code:'00919',units:21689135000,aumYi:5621.82,unitChange:6500000}}};
+ const normalize=(...facts)=>normalizeSnapshot(s,{facts}).funds['00919'];
+ assert.equal(normalize(row).units,21689635000);
+ assert.equal(normalize(row).aumYi,562245700832/1e8);
+ assert.equal(normalize(row).netFlowYi,.1296);
+ assert.equal(s.funds['00919'].unitChange,6500000);
+ assert.equal(normalize({...row,change:undefined}).netFlowYi,null);
+ for(const x of [normalize(row,row),normalize({...row,date:old}),normalize({...row,calc:true}),normalize({...row,nav:24})]){
+   assert.equal(x.aumYi,null);
+   assert.equal(x.netFlowYi,null);
+ }
+});
 const fresh=()=>({date,twseDate:date,tpexDate:date,markets:{'2330':'TWSE','3260':'TPEx'},prices:{'2330':100,'3260':50},returns:{'2330':1,'3260':-2}});
 const funds=()=>({'00961':{code:'00961',name:'測試',date,complete:true,market:'上市',stocks:[['2330','甲',80,100],['3260','乙',20,100]]}});
 test('價格貢獻只在資料齊全時加總，0% 漲跌保留，缺值或除權息絕不補零',async()=>{

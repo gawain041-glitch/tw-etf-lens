@@ -31,6 +31,11 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
      await page.locator('button[data-view="'+view+'"]').click();
      await page.locator('#view-'+view).waitFor({state:'visible'});
      if(view==='payout')assert((await page.innerText('#fr-payouts')).length>40);
+     if(view==='universe' && index.latest==='2026-12-23'){
+      const note=await page.innerText('#universeMeta');
+      assert(/規模日期已核 [1-9]/.test(note),note);
+      console.log('Issuer evidence on comparison page',note);
+     }
     }
     assert.deepEqual(errors,[]);
     console.log('Five views, fund search and detail OK',width);

@@ -267,7 +267,7 @@ async function fetchSnapshotByKey(dateKey, bustCache = false) {
   if (EMBED) {
     const raw=EMBED.snapshots[dateKey==="latest" ? EMBED.index.latest : dateKey];
     if(!raw) throw new Error("這個日期沒有資料");
-    const snap=normalizeSnapshot(raw);
+    const snap=normalizeSnapshot(raw,EMBED.research);
     state.snapshotCache.set(dateKey,snap);
     return snap;
   }
@@ -275,7 +275,15 @@ async function fetchSnapshotByKey(dateKey, bustCache = false) {
   const url = bustCache ? `${basePath}?t=${Date.now()}` : basePath;
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`無法載入快照 ${dateKey} (${res.status})`);
-  const data = normalizeSnapshot(await res.json());
+  let research;
+  try {
+    if(bustCache){
+      const evidence=await fetch('./data/research.json?t='+Date.now(),{cache:"no-store"});
+      if(evidence.ok) window.etfResearchReady=await evidence.json();
+    }
+    research=await window.etfResearchReady;
+  } catch { /* No dated evidence. assessFund will keep unconfirmed amounts out. */ }
+  const data = normalizeSnapshot(await res.json(),research);
   state.snapshotCache.set(dateKey, data);
   return data;
 }
