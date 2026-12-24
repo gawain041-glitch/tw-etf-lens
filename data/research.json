@@ -11,7 +11,8 @@
       "2026-12-10": 91.1,
       "2026-12-09": 90.45,
       "2026-12-22": 90.45,
-      "2026-12-23": 87.05
+      "2026-12-23": 87.05,
+      "2026-12-24": 89.25
     },
     "0056": {
       "2026-12-21": 45.92,
@@ -24,7 +25,8 @@
       "2026-12-10": 46.84,
       "2026-12-09": 46.25,
       "2026-12-22": 45.23,
-      "2026-12-23": 44.32
+      "2026-12-23": 44.32,
+      "2026-12-24": 44.76
     },
     "00713": {
       "2026-12-21": 58.4,
@@ -37,7 +39,8 @@
       "2026-12-10": 59.9,
       "2026-12-09": 59.2,
       "2026-12-22": 58.0,
-      "2026-12-23": 57.5
+      "2026-12-23": 57.5,
+      "2026-12-24": 57.8
     },
     "00878": {
       "2026-12-21": 28.27,
@@ -50,7 +53,8 @@
       "2026-12-10": 28.45,
       "2026-12-09": 28.2,
       "2026-12-22": 27.97,
-      "2026-12-23": 27.45
+      "2026-12-23": 27.45,
+      "2026-12-24": 27.71
     },
     "00918": {
       "2026-12-21": 28.1,
@@ -63,7 +67,8 @@
       "2026-12-10": 29.48,
       "2026-12-09": 29.26,
       "2026-12-22": 27.85,
-      "2026-12-23": 27.43
+      "2026-12-23": 27.43,
+      "2026-12-24": 27.71
     },
     "00919": {
       "2026-12-21": 26.29,
@@ -76,7 +81,8 @@
       "2026-12-10": 27.31,
       "2026-12-09": 27.13,
       "2026-12-22": 26.15,
-      "2026-12-23": 25.87
+      "2026-12-23": 25.87,
+      "2026-12-24": 26.16
     },
     "00929": {
       "2026-12-21": 23.25,
@@ -89,7 +95,8 @@
       "2026-12-10": 23.19,
       "2026-12-09": 22.93,
       "2026-12-22": 23.29,
-      "2026-12-23": 22.89
+      "2026-12-23": 22.89,
+      "2026-12-24": 23.08
     },
     "00961": {
       "2026-12-18": 11.93,
@@ -102,7 +109,8 @@
       "2026-12-09": 11.65,
       "2026-12-21": 12.19,
       "2026-12-22": 12.19,
-      "2026-12-23": 12.12
+      "2026-12-23": 12.12,
+      "2026-12-24": 12.26
     },
     "00905": {
       "2026-12-21": 21.45,
@@ -115,7 +123,8 @@
       "2026-12-10": 21.15,
       "2026-12-09": 20.84,
       "2026-12-22": 21.02,
-      "2026-12-23": 20.05
+      "2026-12-23": 20.05,
+      "2026-12-24": 20.4
     },
     "00935": {
       "2026-12-21": 45.84,
@@ -128,7 +137,8 @@
       "2026-12-10": 45.19,
       "2026-12-09": 44.4,
       "2026-12-22": 44.56,
-      "2026-12-23": 42.11
+      "2026-12-23": 42.11,
+      "2026-12-24": 43.11
     },
     "00981A": {
       "2026-12-21": 21.16,
@@ -141,7 +151,8 @@
       "2026-12-10": 21.58,
       "2026-12-09": 21.06,
       "2026-12-22": 20.05,
-      "2026-12-23": 18.65
+      "2026-12-23": 18.65,
+      "2026-12-24": 19.5
     },
     "006208": {
       "2026-12-21": 209.8,
@@ -154,10 +165,29 @@
       "2026-12-10": 205.65,
       "2026-12-09": 203.1,
       "2026-12-22": 203.55,
-      "2026-12-23": 196.15
+      "2026-12-23": 196.15,
+      "2026-12-24": 200.95
     }
   },
   "events": [
+    {
+      "code": "00907",
+      "name": "永豐優息存股",
+      "date": "2026-12-23",
+      "payDate": "2027-01-19",
+      "amount": 0.268,
+      "amountStatus": "確定",
+      "partsStatus": "預估",
+      "parts": {
+        "股利所得": 0,
+        "利息所得": 0,
+        "收益平準金": 0,
+        "已實現資本利得": 100,
+        "其他所得": 0
+      },
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
     {
       "code": "00713",
       "name": "元大台灣高息低波",
@@ -927,36 +957,6 @@
       "sourceName": "證交所 ETF e添富"
     },
     {
-      "code": "00406A",
-      "name": "主動中信台灣收益",
-      "date": "2026-11-03",
-      "payDate": "2026-11-27",
-      "amount": 0.138,
-      "amountStatus": "確定",
-      "partsStatus": "未知",
-      "parts": null,
-      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
-      "sourceName": "證交所 ETF e添富"
-    },
-    {
-      "code": "00939",
-      "name": "統一台灣高息動能",
-      "date": "2026-11-03",
-      "payDate": "2026-11-25",
-      "amount": 0.15,
-      "amountStatus": "確定",
-      "partsStatus": "預估",
-      "parts": {
-        "股利所得": 23.33,
-        "利息所得": 0,
-        "收益平準金": 0,
-        "已實現資本利得": 76.67,
-        "其他所得": 0
-      },
-      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
-      "sourceName": "證交所 ETF e添富"
-    },
-    {
       "code": "00952",
       "name": "凱基台灣AI50",
       "date": "2026-11-17",
@@ -1029,18 +1029,30 @@
       "sourceName": "證交所 ETF e添富"
     },
     {
-      "code": "00907",
-      "name": "永豐優息存股",
-      "date": "2026-12-23",
-      "payDate": "2027-01-19",
-      "amount": 0.268,
+      "code": "00406A",
+      "name": "主動中信台灣收益",
+      "date": "2026-11-03",
+      "payDate": "2026-11-27",
+      "amount": 0.138,
+      "amountStatus": "確定",
+      "partsStatus": "未知",
+      "parts": null,
+      "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
+      "sourceName": "證交所 ETF e添富"
+    },
+    {
+      "code": "00939",
+      "name": "統一台灣高息動能",
+      "date": "2026-11-03",
+      "payDate": "2026-11-25",
+      "amount": 0.15,
       "amountStatus": "確定",
       "partsStatus": "預估",
       "parts": {
-        "股利所得": 0,
+        "股利所得": 23.33,
         "利息所得": 0,
         "收益平準金": 0,
-        "已實現資本利得": 100,
+        "已實現資本利得": 76.67,
         "其他所得": 0
       },
       "source": "https://www.twse.com.tw/zh/ETFortune/dividendList",
@@ -1406,6 +1418,36 @@
       "change": 1000000,
       "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
       "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-24"
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-24",
+      "units": 27157500000,
+      "aum": 2419117536555,
+      "nav": 89.08,
+      "change": 4000000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0050",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-24",
+      "units": 16011534000,
+      "aum": 717691162208,
+      "nav": 44.82,
+      "change": 5000000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0056",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-24",
+      "units": 1706512000,
+      "aum": 98632374207,
+      "nav": 57.8,
+      "change": 0,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-28"
     }
   ],
   "dates": [
@@ -1419,9 +1461,10 @@
     "2026-12-18",
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
   ],
-  "through": "2026-12-23",
+  "through": "2026-12-24",
   "from": "2026-12-09",
   "splitSource": "https://www.twse.com.tw/zh/announcement/split/twtc9u.html",
   "divSource": "https://www.twse.com.tw/zh/ETFortune/dividendList",
@@ -1451,51 +1494,174 @@
   "quoteSources": {
     "0050": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "0056": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "006208": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00713": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00878": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00905": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00918": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00919": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00929": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00935": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00961": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     },
     "00981A": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
-      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223"
+      "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
     }
+  },
+  "eventChecks": [
+    {
+      "after": "2026-12-23",
+      "through": "2026-12-24",
+      "sessions": [
+        "2026-12-24"
+      ],
+      "calendar": [
+        "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date=20261201"
+      ],
+      "market": [
+        "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
+      ],
+      "dividends": "https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL",
+      "dividendCount": 0,
+      "split": "https://www.twse.com.tw/zh/ETFortune/split",
+      "splitRows": 1
+    }
+  ],
+  "eventScope": {
+    "2026-12-24": [
+      "00400A",
+      "00401A",
+      "00403A",
+      "00404A",
+      "00405A",
+      "00406A",
+      "00407A",
+      "00408A",
+      "00410A",
+      "00413A",
+      "00415A",
+      "00416A",
+      "00418A",
+      "00419A",
+      "0050",
+      "0051",
+      "0052",
+      "0053",
+      "0055",
+      "0056",
+      "0057",
+      "006203",
+      "006204",
+      "006208",
+      "00690",
+      "00692",
+      "00701",
+      "00713",
+      "00728",
+      "00730",
+      "00731",
+      "00733",
+      "00850",
+      "00878",
+      "00881",
+      "00891",
+      "00892",
+      "00894",
+      "00896",
+      "00900",
+      "00901",
+      "00904",
+      "00905",
+      "00907",
+      "00912",
+      "00913",
+      "00915",
+      "00918",
+      "00919",
+      "00921",
+      "00922",
+      "00923",
+      "00927",
+      "00929",
+      "00930",
+      "00932",
+      "00934",
+      "00935",
+      "00936",
+      "00938",
+      "00939",
+      "00940",
+      "00943",
+      "00944",
+      "00946",
+      "00947",
+      "00952",
+      "00961",
+      "00962",
+      "009802",
+      "009803",
+      "009804",
+      "009808",
+      "009809",
+      "00980A",
+      "009816",
+      "00981A",
+      "00982A",
+      "00984A",
+      "00985A",
+      "00987A",
+      "00991A",
+      "00992A",
+      "00993A",
+      "00994A",
+      "00995A",
+      "00996A",
+      "00999A"
+    ]
   }
 }
