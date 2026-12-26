@@ -21,7 +21,14 @@ for(const info of index.dates){
   assert.equal(s.stats.quotedStocks,Object.keys(q.prices).length);
   assert.equal(q.twseDate,info.twseDate);
   assert.equal(q.tpexDate,info.tpexDate);
-  assert(q.twseDate===d && q.tpexDate===d && q.date===d && q.datesMatch===true,'上市櫃日期不完整 '+d);
+  const carried=Object.entries(q.carried||{});
+  assert(q.twseDate===d && q.date===d,'上市日期不完整 '+d);
+  if(carried.length){
+    // TPEx outage: earlier closes are listed apart, each with its own date.
+    assert(!q.tpexDate && q.datesMatch===false && !Object.values(q.markets).includes('TPEx'),'沿用收盤價與當日行情混用 '+d);
+    for(const [c,[price,when]] of carried)
+      assert(Number.isFinite(price)&&price>0&&/^\d{4}-\d\d-\d\d$/.test(when)&&when<d&&!(c in q.prices),d+' 沿用收盤價異常 '+c);
+  }else assert(q.tpexDate===d && q.datesMatch===true,'上市櫃日期不完整 '+d);
   for(const [c,v] of Object.entries(q.prices)){
     assert(Number.isFinite(v)&&v>0&&['TWSE','TPEx'].includes(q.markets[c]),d+' '+c);
     assert(Number.isFinite(q.returns[c])!==Boolean(q.excludedReasons[c]),d+' 報酬與排除原因不符 '+c);
@@ -38,15 +45,17 @@ if(missingEvidence)assert.equal(latest.quality.status,'partial','投信清單或
 const held=new Set(Object.values(latest.funds).flatMap(f=>f.stocks.map(r=>r[0])));
 assert.equal(latest.stats.uniqueStocks,held.size);
 assert.equal(latest.stats.totalFunds,Object.keys(latest.funds).length);
-assert(held.size>0&&latest.stats.quotedStocks>=held.size*.95);
-assert.deepEqual(new Set(Object.values(latest.quotes.markets)),new Set(['TWSE','TPEx']));
+const carriedCodes=Object.keys(latest.quotes.carried||{});
+assert(carriedCodes.every(c=>held.has(c)));
+assert(held.size>0&&latest.stats.quotedStocks+carriedCodes.length>=held.size*.95);
+assert.deepEqual(new Set(Object.values(latest.quotes.markets)),new Set(carriedCodes.length?['TWSE']:['TWSE','TPEx']));
 for(const c of Object.keys(latest.quotes.prices))assert(held.has(c));
 const missing=new Set(Object.values(latest.funds).flatMap(f=>f.stocks.filter(r=>!latest.quotes.prices[r[0]]).map(r=>r[0])));
 assert.equal(latest.quality.date,d);
 assert.deepEqual(latest.quality.missing,[...missing].sort());
 assert(['partial','complete'].includes(latest.quality.status));
 assert.equal(latest.quality.status==='partial', latest.quality.warnings.length>0);
-if(missing.size||e.through!==d||Object.values(latest.funds).some(f=>f.date!==d||!f.complete))assert.equal(latest.quality.status,'partial');
+if(missing.size||carriedCodes.length||e.through!==d||Object.values(latest.funds).some(f=>f.date!==d||!f.complete))assert.equal(latest.quality.status,'partial');
 for(const mode of ['issuer','snapshot']){
   const rows=F.selectRows(archive,mode);
   F.validate(rows,archive.events);

@@ -729,7 +729,7 @@ def fetch_quotes(session: requests.Session, day: str, held: set[str]) -> dict[st
     warnings = []
     try:
         expected={code for code in held if code not in twse_prices and code.isdigit() and len(code)==4}
-        values,tpex_source,notices=otc.fetch(session,day,require=expected)
+        values,tpex_source,notices=otc.fetch_patiently(session,day,require=expected)
         for msg in notices:
             print("TPEx retry",msg)
         for code,(price,change,excluded) in values.items():
@@ -745,7 +745,7 @@ def fetch_quotes(session: requests.Session, day: str, held: set[str]) -> dict[st
         print("TPEx",day,len(values),tpex_source)
     except ValueError as exc:
         print(str(exc),file=sys.stderr)
-        warnings.append("上櫃來源失敗，僅允許沿用同日已核行情")
+        warnings.append(f"{quality.TPEX_FAILED}，每隔 {otc.RETRY_WAIT//60} 分鐘重試 {otc.RETRIES} 次仍失敗")
     for code in prices:
         if code not in returns:
             excluded_reasons.setdefault(code,"漲跌待查")
@@ -984,11 +984,13 @@ def main() -> int:
     SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
     day = datetime.now(TZ_TW).date().isoformat()
     research=ROOT_DIR/"data"/"research.json"
-    status=quality.refresh(session,snapshot,prev,day,research,all_quotes["prices"],all_quotes["sources"]["TWSE"])
+    quality.refresh(session,snapshot,prev,day,research,all_quotes["prices"],all_quotes["sources"]["TWSE"])
     quality.write(SNAPSHOT_PATH,snapshot)
     print("[5/5] Saving daily historical snapshot & index ...")
     save_daily_history(snapshot)
     quality.repair(session,ROOT_DIR/"data",limit=2)
+    # The repair may have filled in today's TPEx prices, so report what was actually published.
+    status=load_previous_snapshot()["quality"]
 
     size_kb = SNAPSHOT_PATH.stat().st_size / 1024
     print(

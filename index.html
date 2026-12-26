@@ -219,7 +219,7 @@
           <ul>
             <li><strong>基金規模</strong>採當日揭露值或日期已核對的單位數乘淨值。證交所即時檔的單位日期若無獨立佐證，估值只用於篩選。未核對前不列進規模加總、樣本占比及申贖統計。</li>
           <li><strong>持有判定</strong>優先比對股數或口數。股數為正但權重顯示 0.00% 時仍算持有，反查能看到股數。缺列、缺股數或日期不可比列為待核。組合權重依來源顯示精度試算，微量持股的權重及估值可能捨入為零。</li>
-          <li><strong>上市／上櫃收盤行情</strong>：優先採證交所 <code>MI_INDEX</code>（備援 <code>STOCK_DAY_ALL</code>）與櫃買 OpenAPI，兩市場行情日不同時分別標註，並明確標出除權息（<code>X</code>）未計入原因。</li>
+          <li><strong>收盤行情</strong>：上市與上櫃分開抓取，日期分別標示。上市採證交所 <code>MI_INDEX</code>（備援 <code>STOCK_DAY_ALL</code>）；上櫃採櫃買 OpenAPI（備援櫃買每日收盤行情表），抓不到時每隔 3 分鐘重試，最多 3 次。仍失敗就列出各檔最近一次的上櫃收盤價並標明日期，只供查閱，不計入漲跌、價格貢獻與估值，之後的更新會再補抓。除權息（<code>X</code>）會標出未計入原因。</li>
             <li><strong>每日歷史快照</strong>：自動歸檔 <code>data/history/YYYY-MM-DD.json</code>（保留近 60 個交易日），異動比對嚴格使用各檔 ETF 自己的真實持股基準日。</li>
           </ul>
         </details>

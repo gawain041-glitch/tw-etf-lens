@@ -8,6 +8,8 @@ from urllib.parse import urlencode
 LATEST = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
 DAILY = "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes"
 MIN_QUOTES = 450
+RETRIES = 3
+RETRY_WAIT = 180
 
 def endpoint(day):
     return DAILY + "?" + urlencode({"response": "json", "date": day.replace("-", "/")})
@@ -110,6 +112,20 @@ def fetch(session, day, *, history=False, minimum=MIN_QUOTES, sleep=time.sleep, 
         return best[1],best[2],log
     raise ValueError("TPEx "+day+" "+" / ".join(log))
 
+def fetch_patiently(session, day, *, retries=RETRIES, wait=RETRY_WAIT, sleep=time.sleep, **options):
+    """TPEx read timeouts usually clear within minutes, so space whole rounds apart."""
+    log=[]
+    for attempt in range(retries+1):
+        if attempt:
+            sleep(wait)
+        try:
+            values,url,notes=fetch(session,day,sleep=sleep,**options)
+            return values,url,log+notes
+        except ValueError as exc:
+            log.append(f"round {attempt+1}/{retries+1}: {exc}")
+            print("TPEx",log[-1],flush=True)
+    raise ValueError(f"TPEx {day} unavailable after {retries} retries")
+
 def append_quotes(snap, values, source, day, *, partial=False):
     """Only fill missing prices. Do not overwrite any existing market or mix dates."""
     q=snap['quotes']
@@ -133,6 +149,7 @@ def append_quotes(snap, values, source, day, *, partial=False):
             q['excludedReasons'][code]=reason
         added.append(code)
     if added:
+        q.pop('carried',None)
         q['tpexDate']=day
         q['datesMatch']=True
         q.setdefault('repairs',[]).append({'date':day,'source':source,'count':len(added),'codes':added,'partial':partial})
