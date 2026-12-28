@@ -1500,6 +1500,16 @@
       "change": 1000000,
       "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
       "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-29"
+    },
+    {
+      "code": "00919",
+      "date": "2026-12-28",
+      "units": 21690135000,
+      "aum": 565165686168,
+      "nav": 26.06,
+      "change": 500000,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/195/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
     }
   ],
   "dates": [
