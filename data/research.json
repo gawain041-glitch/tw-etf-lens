@@ -14,7 +14,8 @@
       "2026-12-23": 87.05,
       "2026-12-24": 89.25,
       "2026-12-28": 88.85,
-      "2026-12-29": 90.8
+      "2026-12-29": 90.8,
+      "2026-12-30": 91.5
     },
     "0056": {
       "2026-12-21": 45.92,
@@ -30,7 +31,8 @@
       "2026-12-23": 44.32,
       "2026-12-24": 44.76,
       "2026-12-28": 44.66,
-      "2026-12-29": 45.62
+      "2026-12-29": 45.62,
+      "2026-12-30": 45.76
     },
     "00713": {
       "2026-12-21": 58.4,
@@ -46,7 +48,8 @@
       "2026-12-23": 57.5,
       "2026-12-24": 57.8,
       "2026-12-28": 57.45,
-      "2026-12-29": 57.85
+      "2026-12-29": 57.85,
+      "2026-12-30": 58.3
     },
     "00878": {
       "2026-12-21": 28.27,
@@ -62,7 +65,8 @@
       "2026-12-23": 27.45,
       "2026-12-24": 27.71,
       "2026-12-28": 27.62,
-      "2026-12-29": 28.27
+      "2026-12-29": 28.27,
+      "2026-12-30": 28.42
     },
     "00918": {
       "2026-12-21": 28.1,
@@ -78,7 +82,8 @@
       "2026-12-23": 27.43,
       "2026-12-24": 27.71,
       "2026-12-28": 27.64,
-      "2026-12-29": 27.9
+      "2026-12-29": 27.9,
+      "2026-12-30": 28.12
     },
     "00919": {
       "2026-12-21": 26.29,
@@ -94,7 +99,8 @@
       "2026-12-23": 25.87,
       "2026-12-24": 26.16,
       "2026-12-28": 25.97,
-      "2026-12-29": 26.3
+      "2026-12-29": 26.3,
+      "2026-12-30": 26.37
     },
     "00929": {
       "2026-12-21": 23.25,
@@ -110,7 +116,8 @@
       "2026-12-23": 22.89,
       "2026-12-24": 23.08,
       "2026-12-28": 22.94,
-      "2026-12-29": 23.45
+      "2026-12-29": 23.45,
+      "2026-12-30": 23.35
     },
     "00961": {
       "2026-12-18": 11.93,
@@ -126,7 +133,8 @@
       "2026-12-23": 12.12,
       "2026-12-24": 12.26,
       "2026-12-28": 12.28,
-      "2026-12-29": 12.42
+      "2026-12-29": 12.42,
+      "2026-12-30": 12.39
     },
     "00905": {
       "2026-12-21": 21.45,
@@ -142,7 +150,8 @@
       "2026-12-23": 20.05,
       "2026-12-24": 20.4,
       "2026-12-28": 20.25,
-      "2026-12-29": 20.95
+      "2026-12-29": 20.95,
+      "2026-12-30": 20.96
     },
     "00935": {
       "2026-12-21": 45.84,
@@ -158,7 +167,8 @@
       "2026-12-23": 42.11,
       "2026-12-24": 43.11,
       "2026-12-28": 42.8,
-      "2026-12-29": 44.41
+      "2026-12-29": 44.41,
+      "2026-12-30": 44.57
     },
     "00981A": {
       "2026-12-21": 21.16,
@@ -174,7 +184,8 @@
       "2026-12-23": 18.65,
       "2026-12-24": 19.5,
       "2026-12-28": 19.37,
-      "2026-12-29": 20.41
+      "2026-12-29": 20.41,
+      "2026-12-30": 20.33
     },
     "006208": {
       "2026-12-21": 209.8,
@@ -190,7 +201,8 @@
       "2026-12-23": 196.15,
       "2026-12-24": 200.95,
       "2026-12-28": 199.9,
-      "2026-12-29": 204.3
+      "2026-12-29": 204.3,
+      "2026-12-30": 205.9
     }
   },
   "events": [
@@ -1562,6 +1574,26 @@
       "change": 0,
       "source": "https://www.capitalfund.com.tw/etf/product/detail/195/buyback",
       "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-30",
+      "units": 27169000000,
+      "aum": 2490168590235,
+      "nav": 91.65,
+      "change": 0,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0050",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-30",
+      "units": 1707512000,
+      "aum": 99462955820,
+      "nav": 58.25,
+      "change": 0,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-31"
     }
   ],
   "dates": [
@@ -1611,84 +1643,96 @@
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "0056": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "006208": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00713": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00878": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00905": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00918": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00919": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00929": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00935": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00961": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     },
     "00981A": {
       "2026-12-22": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261222",
       "2026-12-23": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261223",
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
-      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229"
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230"
     }
   },
   "eventChecks": [
