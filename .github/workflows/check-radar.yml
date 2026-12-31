@@ -1,0 +1,26 @@
+name: Check public ETF headlines
+on:
+  push:
+    branches: ["qa/radar-feeds-20261231"]
+permissions:
+  contents: read
+jobs:
+  headlines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate feed handling and list public article references
+        run: |
+          node --test tests/radar-news.test.cjs
+          node scripts/radar-news.mjs
+          node - <<'JS'
+          const {items,...meta}=require('./data/radar.json')
+          console.log('FEEDS '+JSON.stringify(meta))
+          for(const row of items)console.log('PUBLIC ITEM '+JSON.stringify(row))
+          JS
