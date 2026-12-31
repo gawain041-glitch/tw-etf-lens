@@ -29,7 +29,7 @@ const offset=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10)
 function link(s){
  try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
 }
-function codes(text){return [...new Set(norm(text).match(/(?<![A-Z0-9])00\d{3}(?:\d|[A-Z])?(?![A-Z0-9])/g)||[])]}
+function codes(text){return [...new Set(norm(text).match(/(?<![A-Z0-9])00\d{2,4}[A-Z]?(?![A-Z0-9])/g)||[])]}
 function articles(items,start,end,channel='all',word=''){
  const seen=new Set();
  return items.filter(x=>{

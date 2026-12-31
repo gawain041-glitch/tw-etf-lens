@@ -39,6 +39,13 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
     }
     await page.locator('button[data-view="radar"]').click();
     await page.locator('#rd-group').waitFor();
+    const mentionButton=page.locator('[data-act="mentioned"]');
+    if(await mentionButton.count()){
+     await mentionButton.click();
+     assert.equal(await page.inputValue('#rd-group'),'custom');
+    }
+    await page.locator('[data-period="custom"]').click();
+    await page.locator('[data-period="7"]').click();
     await page.locator('[data-topic="yield"]').click();
     await page.selectOption('#rd-focus','00961');
     await page.selectOption('#rd-vs','0056');
@@ -49,6 +56,11 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
     await page.locator('[data-sort="exposure"]').click();
     await page.locator('[data-act="edit"]').click();
     await page.fill('#rd-ids','00905, 00912,00938,009803');
+    await page.locator('[data-act="save"]').click();
+    await page.fill('#rd-ids','0050,0056');
+    await page.locator('[data-act="recall"]').click();
+    assert((await page.inputValue('#rd-ids')).includes('009803'));
+    await page.locator('[data-act="clear"]').click();
     await page.locator('[data-act="apply"]').click();
     await page.selectOption('#rd-focus','00905');
     await page.selectOption('#rd-vs','00912');

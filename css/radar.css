@@ -68,7 +68,10 @@
 #view-radar th[aria-sort=descending] button,#view-radar th[aria-sort=ascending] button{color:var(--accent)}
 .rd-track{height:4px;background:#deeceb;border-radius:3px;margin-top:5px}
 .rd-track i{display:block;height:100%;background:#288779;border-radius:3px}
-#rd-pair{scroll-margin-top:8rem}
+#rd-pair,#rd-compare{scroll-margin-top:8rem}
+.rd-mentioned{border-top:1px solid var(--edge);padding-top:.6rem;margin-top:.7rem;color:var(--deep);font-size:.83rem}
+.rd-mentioned span{display:inline-block;margin:.05rem .85rem .05rem 0}
+.rd-mentioned span b{color:var(--accent);font-weight:500}
 .rd-pickers{margin-top:.75rem}
 .rd-pickers label{flex:1}
 .rd-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.45rem}
@@ -104,7 +107,7 @@
  #rd-word{min-width:9rem!important}
  #rd-window{margin:0}
  #view-radar td button small{max-width:6rem}
- #rd-pair{scroll-margin-top:12rem}
+ #rd-pair,#rd-compare{scroll-margin-top:12rem}
  .rd-pickers{display:grid;grid-template-columns:100%}
  #rd-custom-date input{width:43%;padding:.38rem .2rem;font-size:.78rem}
  .rd-bars{height:2.9rem}

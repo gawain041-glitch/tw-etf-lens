@@ -19,7 +19,12 @@ let news,u,snapshots,topic,stats,result,a,b,overlap,companies,requested=false,re
 const show=message=>{clearTimeout(noticeTimeout);$('status').textContent=message;noticeTimeout=setTimeout(()=>$('status').textContent='',3600)};
 const fund=r=>[r.code,r.f?.name].filter(Boolean).join(' ');
 const snapshot=r=>new URL('data/history/'+r.key+'.json',base).href;
-const statusMsg=()=>!news.feeds?.length?'未取得新聞索引，仍可比較持股。':news.feeds.every(f=>!f.ok)?'本次來源均未連線，保留過往樣本。':news.feeds.some(f=>!f.ok)?'部分來源未回應。':'';
+const statusMsg=()=>{
+ if(!news.feeds?.length)return '未取得新聞索引，仍可比較持股。';
+ const failed=news.feeds.filter(f=>!f.ok).map(f=>f.name);
+ const last=R.valid(news.asOf)&&news.asOf<today?'標題來源上次更新於 '+news.asOf+'。':'';
+ return last+(failed.length?'本次未取得 '+failed.join('、')+'，已保留舊樣本。':'');
+};
 const days=()=>state.period==='custom'?[state.start,state.end]:[R.offset(today,1-Number(state.period)),today];
 const units=v=>Number.isFinite(v)?fmt(v,Math.abs(R.round(v*100)-Math.round(v*100))>.001?3:2):'—';
 
@@ -58,7 +63,9 @@ function render(){
  if(!state.group)state.group=topic.group;
  $('window').textContent=start+' 至 '+end+' · 共 '+items.length+' 篇';
  $('topics').innerHTML=[...sorted,list.at(-1)].map(t=>`<button data-topic="${t.id}" aria-pressed="${t.id===topic.id}"><span>${t.label}</span><b>${t.items.length}</b><small>${t.breadth} 個來源</small><i style="width:${t.items.length*100/Math.max(1,...list.map(x=>x.items.length))}%"></i></button>`).join('');
- $('quality').innerHTML=`<strong>來源檢查　${esc(news.asOf||'—')}</strong><p>${esc(statusMsg())} 標題可歸入多個議題。篇數只代表收錄樣本。</p>
+ const dates=news.items.map(x=>x.date).filter(R.valid).sort();
+ $('quality').innerHTML=`<strong>索引日期　${esc(news.asOf||'—')}</strong><p>${esc(statusMsg())} 標題可歸入多個議題。篇數只代表收錄樣本。</p>
+ ${dates.length?`<p>現有標題自 ${dates[0]} 至 ${dates.at(-1)}。未收錄的日子不代表沒有報導。</p>`:''}
  <details><summary>來源狀態</summary>${news.feeds.map(f=>`<p>${esc(f.name)} · ${f.ok?f.count+' 筆':'未取得'}</p>`).join('')}<p>各來源列本次取得筆數，榜單按期間篩選並跨來源去重。</p></details>`;
  const social=topic.items.filter(x=>x.channel==='social').length;
  const bins=[],span=Math.round((Date.parse(end)-Date.parse(start))/86400000)+1, step=Math.ceil(span/15);
@@ -71,7 +78,19 @@ function render(){
  $('theme').innerHTML=`<div class="rd-theme"><div><div class="fr-brow">${topic.items.length} 篇標題　／　${topic.breadth} 個來源</div><h2>${topic.label}</h2><p>${topic.question}</p></div>
  <div class="rd-spark"><div>新聞 ${topic.items.length-social}　社群 ${social}　·　每 ${step} 天</div><div class="rd-bars">${bins.map(([d,n])=>`<span title="${d} 起 · ${n} 篇" style="height:${Math.max(2,n/peak*75)}%"><b>${n}</b></span>`).join('')}</div><div class="rd-line rd-spread">${start.slice(5)}<span>${end.slice(5)}</span></div></div></div>
  ${sources.length?`<ul>${sources[0]}</ul>${sources.length>1?`<details><summary>再看 ${sources.length-1} 篇原文與出處</summary><ul>${sources.slice(1).join('')}</ul></details>`:''}`:'<p class="rd-warn">沒有符合的原文樣本。可調整期間或來源，持股比較仍可使用。</p>'}`;
+ const mentions=mentioned();
+ if(mentions.length){
+  const panel=document.createElement('div');panel.className='rd-mentioned';
+  panel.innerHTML=`<div class="rd-line rd-spread"><strong>標題直接點名 · 收錄商品 ${mentions.length} 檔</strong>${mentions.length>1?'<button data-act="mentioned">以點名商品比較</button>':''}</div>
+  <p>${mentions.map(c=>`<span>${esc(c)} <b>${topic.items.filter(x=>x.codes.includes(c)).length} 篇</b></span>`).join('')}</p>`;
+  $('theme').append(panel);
+ }
  renderTable();
+}
+function mentioned(){
+ const tally=new Map();
+ for(const row of topic.items)for(const c of row.codes)if(Object.hasOwn(u.funds,c))tally.set(c,(tally.get(c)||0)+1);
+ return [...tally.keys()].sort((a,b)=>tally.get(b)-tally.get(a)||a.localeCompare(b));
 }
 function getIds(){
  if(state.group==='custom')return state.custom;
@@ -113,6 +132,12 @@ function renderTable(){
  <p class="rd-minor">¹ 前十大合計較 ${result.prev||'前期（無共同資料）'} 的變化，單位為百分點。點名只計標題的完整 ETF 代號。關聯權重只累計已找到的公司，未找到顯示「—」。</p>
  ${excluded.length?`<p class="rd-warn">未納入比較　${excluded.map(r=>esc(r.code+' '+r.problem)).join('、')}。${selected?.problem?'所選商品缺資料，暫停該檔採寫。':''}</p>`:''}`;
  renderPair(); renderBrief();
+ if(overlap){
+  const direct=topic.items.filter(x=>x.codes.includes(a.code)||x.codes.includes(b.code));
+  const detail=document.createElement('details');
+  detail.innerHTML=`<summary>直接點名 ${a.code} 或 ${b.code} 的原文（${direct.length} 篇）</summary>${direct.length?'<ul>'+direct.map(x=>`<li>${link(x.url,x.title)}<small>${esc(x.source)} · ${x.date}</small></li>`).join('')+'</ul>':'<p>期間內未收錄直接點名這兩檔的標題，請勿推論媒體關注度。</p>'}`;
+  $('pair').append(detail);
+ }
 }
 function renderPair(){
  const choices=(s,skip)=>result.valid.filter(r=>r!==skip).map(r=>opt(r.code,fund(r),s)).join('');
@@ -136,11 +161,11 @@ function assess(){
  const biggest=overlap.common[0];
  const lead=stats.max===stats.min?'樣本前十大合計相同。':`${R.groups[state.group][0]}可比的 ${good.length} 檔中，前十大合計介於 ${pct(stats.min)}（${lo.map(r=>r.code).join('、')}）與 ${pct(stats.max)}（${hi.map(r=>r.code).join('、')}）之間。`;
  const standalone=good.length>=3&&stats.min!==stats.max&&((hi.length===1&&hi[0]===a)||(lo.length===1&&lo[0]===a));
- const reason=good.length<3?'僅有兩檔可比，適合雙檔對照，不延伸至整類。':!standalone?'觀察商品沒有單獨位居樣本最高或最低，可從兩檔結構差異切入。':'觀察商品的前十大合計為樣本中唯一'+(a.ten===stats.min?'最低':'最高')+'者，適合查核選股規則與集中度。';
- const general=state.group==='all'||(state.group!=='custom'&&state.group!==topic.group);
+ const reason=good.length<3?'僅有兩檔可比，適合雙檔對照，不延伸至整類。':!standalone?'觀察商品的前十大合計未單獨居首或居末，建議從兩檔持股差異切入。':'觀察商品的前十大合計在本組單獨居'+(a.ten===stats.min?'末':'首')+'，可查核選股規則如何影響持股集中度。';
+ const general=state.group==='all'||state.group==='custom'||state.group!==topic.group;
  const label=!topic.items.length?'補原文再評估':general||result.valid.length!==result.rows.length?'先核對選樣':standalone?'優先查證':'可做比較';
  const proof=`截至 ${result.date}，${fund(a)} 前十大現股占淨資產 ${pct(a.ten)}，${gap===0?'等於樣本中位數':(gap>0?'高':'低')+'於樣本中位數 '+units(Math.abs(gap))+' 個百分點'}。與 ${fund(b)} 共有 ${overlap.count} 檔現股，重疊率 ${pct(overlap.overlap)}。${biggest?'其中 '+biggest[1]+' 貢獻 '+fmt(biggest[2])+' 個百分點。':''}`;
- return [label,lead,proof,reason+(general?' 本組含不同策略，須說明選樣理由。':'')+(!topic.items.length?' 本期沒有符合的新聞或社群標題。':''),topic.check];
+ return [label,lead,proof,reason+(general?' 請說明跨組或自訂選樣理由。':'')+(!topic.items.length?' 本期沒有符合的新聞或社群標題。':''),topic.check];
 }
 function renderBrief(){
  const [label,...paragraphs]=assess();
@@ -157,14 +182,20 @@ function renderBrief(){
 }
 function summary(){
  const [start,end]=days(),[label,...body]=assess();
+ const directly=topic.items.filter(x=>x.codes.includes(a.code)||x.codes.includes(b.code));
+ const cited=[...new Set([...directly,...topic.items])].slice(0,3);
  return [topic.label+'｜'+R.groups[state.group][0]+'　'+label,
-  '新聞線索　'+start+' 至 '+end+'，'+topic.items.length+' 篇，'+topic.breadth+' 個來源。'+statusMsg(),
+  '取樣期間　'+start+' 至 '+end+'，'+({all:'新聞與社群',news:'新聞',social:'社群'}[state.channel])+(state.word?'，標題含「'+state.word+'」':'')+'，'+topic.items.length+' 篇，'+topic.breadth+' 個來源。'+statusMsg(),
+  '直接點名　'+a.code+' 共 '+a.direct+' 篇，'+b.code+' 共 '+b.direct+' 篇。只計完整代號，同篇可能同時提到兩檔。',
   '採訪問題　'+topic.question,
   '比較依據　'+(state.customReason||R.groups[state.group][2]),
   '樣本　'+getIds().join('、')+'。可比 '+result.valid.length+'／'+getIds().length+' 檔。',
+  '前十大合計　'+a.code+' 為 '+pct(a.ten)+'，'+b.code+' 為 '+pct(b.ten)+'，本組中位數 '+units(result.median)+'%。'+(result.prev?'相較 '+result.prev+'，兩檔分別變化 '+pp(a.delta)+'、'+pp(b.delta)+' 個百分點。':''),
+  '排除　'+(result.rows.filter(r=>r.problem).map(r=>r.code+' '+r.problem).join('、')||'無'),
+  '關聯持股　'+(companies.length?(state.stock?'手動選取':'標題辨識')+' '+companies.join('、')+'。已辨識部分 '+a.code+' '+pct(a.exposure)+'、'+b.code+' '+pct(b.exposure)+'。未確認留空。':'未指定或無辨識結果。'),
   ...body,'資料限制　依已揭露現股試算，僅適用本組與所列日期。請核對原文和投信同日公告後再引用。',
   '持股來源　'+[...new Set(result.valid.map(snapshot))].join(' '),
-  ...topic.items.slice(0,3).map(x=>x.date+' '+x.source+'　'+x.title+' '+x.url)].join('\n\n');
+  ...cited.map(x=>x.date+' '+x.source+'　'+(directly.includes(x)?'【直接點名】':'【議題背景】')+x.title+' '+x.url)].join('\n\n');
 }
 const csvCell=x=>{let t=String(x??'');if(typeof x==='string'&&/^\s*[=+@-]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
 function exportFile(kind){
@@ -218,6 +249,9 @@ root.addEventListener('click',async e=>{
   const pos=$('compare').querySelector('.rd-scroll').scrollLeft;renderTable();$('compare').querySelector('.rd-scroll').scrollLeft=pos;
  }else if(d.focus){
   if(state.vs===d.focus)state.vs=state.focus;state.focus=d.focus;renderTable();$('pair').scrollIntoView({block:'start'});
+ }else if(d.act==='mentioned'){
+  state.custom=mentioned();state.savedReason=days().join(' 至 ')+'「'+topic.label+'」標題點名的 ETF，可能跨策略，名單不隨篩選更新。';
+  setGroup('custom');renderTable();$('compare').scrollIntoView({block:'start'});
  }else if(d.act==='edit')edit();
  else if(['save','apply','recall','clear'].includes(d.act)){
   try{

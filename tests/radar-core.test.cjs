@@ -5,6 +5,10 @@ const f=(code,date,leading=9)=>({code,date,complete:true,stocks:[stock(0,leading
 const d='2026-12-30',y='2026-12-29',x='2026-12-28';
 const snap=(rankingDate,at)=>({rankingDate,funds:Object.fromEntries(['0050','00905','00961'].map((c,i)=>[c,f(c,at,i+9)]))});
 const history={[d]:snap(d,y),[y]:snap(y,y),[x]:snap(x,x)};
+test('四至六碼、主動式、正反向與英數相鄰字串分開辨識',()=>{
+ assert.deepEqual(R.codes('0050、００５６與0050L 對照 00905 00981A、009816 0050 1005000 006208'),['0050','0056','0050L','00905','00981A','009816','006208']);
+ assert(!R.codes('0050L、0050R、00500').includes('0050'));
+});
 const u=R.universe(history,d);
 test('比照實際持股日，跳過重複快照並保留各檔原始日期',()=>{
  const a=R.compare(u,['00961','00961','0050','00905']);
