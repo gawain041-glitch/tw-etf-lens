@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/research.css">
   <link rel="stylesheet" href="./css/radar.css">
+  <link rel="stylesheet" href="./css/cross.css">
 </head>
 <body>
   <header class="site-header">
@@ -286,24 +287,31 @@
         <div class="panel-head">
           <div>
             <h2 id="issuerShareHeading" class="panel-title">投信樣本占比、規模與淨申贖總覽</h2>
-            <p id="issuerShareMeta" class="panel-sub"></p>
+            <p id="issuerShareMeta" class="panel-sub" aria-live="polite"></p>
           </div>
           <div class="btn-group">
             <button type="button" id="resetIssuerFilterBtn" class="btn btn-sm hidden">顯示全部投信</button>
-            <button type="button" id="reloadSnapshotBtn" class="btn btn-soft btn-sm">重新讀取快照</button>
+            <button type="button" id="reloadSnapshotBtn" class="btn btn-soft btn-sm">重新讀取最新快照</button>
           </div>
         </div>
+        <div class="btn-group" role="group" aria-label="投信總覽計算方式">
+          <button type="button" id="issuerSnapshotMode" class="btn btn-primary btn-sm" aria-pressed="true">快照估算</button>
+          <button type="button" id="issuerOfficialMode" class="btn btn-soft btn-sm" aria-pressed="false">投信公告</button>
+        </div>
+        <p class="panel-sub" id="issuerShareMethod"></p>
+        <p class="panel-sub" id="issuerShareNotes"></p>
+        <p class="panel-sub" id="issuerUpdateInfo">週一至週五台灣時間 15:30、20:00 排程抓取資料，實際發布時間可能延後。重新讀取會回到網站最新快照，休市或資料待核時日期可能不變。</p>
         <div class="scroll">
           <table>
             <thead>
               <tr>
                 <th>投信公司（點擊篩選下方榜單）</th>
-                <th class="num">入榜檔數（被動/主動）</th>
+                <th class="num">可用／收錄（被動／主動）</th>
                 <th class="num">合計規模（億）</th>
                 <th class="num">單日規模變動</th>
                 <th class="num">單日淨申贖估算</th>
                 <th class="num">樣本占比</th>
-                <th>收錄商品</th>
+                <th>納入計算的商品</th>
               </tr>
             </thead>
             <tbody id="issuerSummaryBody"></tbody>
@@ -435,10 +443,13 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <!-- ARCHIVE -->
+  <script src="./js/issuer-core.js"></script>
   <script src="./js/flow-core.js"></script>
   <script src="./js/payout.js"></script>
   <script src="./js/research.js"></script>
   <script src="./js/radar-core.js"></script>
+  <script src="./js/cross-core.js"></script>
+  <script src="./js/cross.js"></script>
   <script src="./js/radar.js"></script>
   <script type="module" src="./js/app.js"></script>
 </body>

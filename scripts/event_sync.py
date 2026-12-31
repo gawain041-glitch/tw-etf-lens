@@ -7,7 +7,9 @@ from urllib.parse import urlparse
 API = "https://openapi.twse.com.tw/v1/exchangeReport/"
 RWD = "https://www.twse.com.tw/rwd/zh/"
 CAL = RWD + "afterTrading/FMTQIK?response=json"
+HOLIDAYS = RWD + "holidaySchedule/holidaySchedule?response=json&date="
 DIV = API + "TWT48U_ALL"
+RESULTS = RWD + "exRight/TWT49U?response=json&startDate="
 SPLIT = RWD + "split/TWTC9U?response=json"
 SPLIT_WEB = "https://www.twse.com.tw/zh/ETFortune/split"
 MARKET = RWD + "afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date="
@@ -42,6 +44,45 @@ def _table(obj, label):
     return [re.sub(r"\s|<[^>]*>", "", x) for x in fields], data
 
 
+def _closures(session, year):
+    """Check the requested year, and count only positively identified closures."""
+    url = HOLIDAYS + str(year) + "0101"
+    payload = _get(session, url)
+    # TWSE uses lowercase "ok" for this report, uppercase "OK" for FMTQIK.
+    _require(isinstance(payload, dict) and payload.get("stat") in ("ok", "OK"), "休市表無法核對")
+    fields, rows = _table(dict(payload, stat="OK"), "休市表")
+    heading = str(year - 1911) + "年市場開休市日期"
+    _require(payload.get("queryYear") == year and payload.get("date") == str(year) + "0101"
+             and re.sub(r"\s+", "", payload.get("title", "")) == heading, "休市表年份不符")
+    _require(fields == ["日期", "名稱", "說明"], "休市表欄位異常")
+    closed, seen = set(), set()
+    for date, name, note in rows:
+        day = _date(date)
+        _require(day.startswith(str(year) + "-") and day not in seen, "休市表日期重複或異年")
+        seen.add(day)
+        # A last trading day can also mention the following holiday in its note.
+        if re.search("開始交易|最後交易|恢復交易|照常交易", name + note):
+            continue
+        if re.search("放假|補假|休市|市場無交易", name + note):
+            closed.add(day)
+    _require(closed, "休市表空白或無可核日期")
+    return closed, url
+
+
+def _check_gaps(session, start, end, traded, sources):
+    cursor = Day.fromisoformat(start)
+    holidays = {}
+    while cursor.isoformat() < end:
+        cursor += timedelta(days=1)
+        if cursor.weekday() >= 5 or cursor.isoformat() in traded:
+            continue
+        if cursor.year not in holidays:
+            holidays[cursor.year], url = _closures(session, cursor.year)
+            if url not in sources:
+                sources.append(url)
+        _require(cursor.isoformat() in holidays[cursor.year], "缺交易日 " + cursor.isoformat())
+
+
 def _sessions(session, old, target):
     # Read all relevant monthly records, including the month of the last known session.
     first = Day.fromisoformat(old).replace(day=1)
@@ -61,23 +102,59 @@ def _sessions(session, old, target):
     _require(days == sorted(set(days)) and old in days and target in days, "未涵蓋首尾交易日")
     add = [d for d in days if old < d <= target]
     # Missing weekdays must be positively identified as exchange holidays.
-    cursor = Day.fromisoformat(old)
-    holidays = {}
-    while cursor.isoformat() < target:
-        cursor += timedelta(days=1)
-        if cursor.weekday() >= 5 or cursor.isoformat() in add:
-            continue
-        if cursor.year not in holidays:
-            url = RWD + "holidaySchedule/holidaySchedule?response=json&date=" + str(cursor.year) + "0101"
-            cols, rows = _table(_get(session, url), "休市表")
-            idx = cols.index("日期")
-            holidays[cursor.year] = {_date(row[idx]) for row in rows if "休市" in "".join(row) and "開始交易" not in "".join(row)}
-            sources.append(url)
-        _require(cursor.isoformat() in holidays[cursor.year], "缺交易日 " + cursor.isoformat())
+    _check_gaps(session, old, target, add, sources)
     return add, sources
 
 
-def _dividends(session, old, target, days, existing):
+def _payout(code, name, when, amount, url, label):
+    amt = Decimal(str(amount).strip())
+    _require(amt.is_finite() and 0 < amt <= 1000000, code + " 金額未公告")
+    return dict(code=code, name=name.strip(), date=when, payDate=None,
+                amount=float(amt), amountStatus="確定", partsStatus="未知", parts=None,
+                source=url, sourceName=label)
+
+
+def _result_dividends(session, days, old, existing, scope):
+    """Recover expired advance notices from the exchange's final ex-date results."""
+    # Include the most recent confirmed payout as a control where possible.
+    # A day with no corporate actions can have no rows even in a complete report.
+    last = days[-1]
+    anchors = {key: event for key, event in existing.items()
+               if key[1] <= old and event["amountStatus"] == "確定"
+               and (scope is None or key[0] in scope)
+               and (Day.fromisoformat(last) - Day.fromisoformat(key[1])).days <= 31}
+    first = max((key[1] for key in anchors), default=days[0])
+    start, end = first.replace("-", ""), last.replace("-", "")
+    url = RESULTS + start + "&endDate=" + end
+    result = _get(session, url)
+    cols, rows = _table(result, "除權除息計算結果")
+    _require(result.get("strDate", result.get("startDate")) == start and result.get("endDate") == end
+             and "除權除息計算結果" in result.get("title", ""), "除權息結果期間不符")
+    _require(cols[:7] == ["資料日期", "股票代號", "股票名稱", "除權息前收盤價",
+                          "除權息參考價", "權值+息值", "權/息"], "除權息結果欄位異常")
+    seen, actual = set(), {}
+    counts = {day: 0 for day in days}
+    for row in rows:
+        when, code, name = _date(row[0]), row[1].strip(), row[2].strip()
+        _require(first <= when <= last and (when <= old or when in counts), "除權息結果日期異常")
+        _require(re.fullmatch(r"[0-9A-Z]{4,8}", code) and name, "除權息結果代號或名稱異常")
+        key = code, when
+        _require(key not in seen, "除權息結果重複")
+        seen.add(key)
+        if when > old:
+            counts[when] += 1
+        if not code.startswith("00") or (when <= old and key not in anchors):
+            continue
+        _require(ETF.fullmatch(code) and row[6].strip() == "息", code + " 除權息類別待核")
+        actual[key] = _payout(code, name, when, row[5], url, "證交所除權除息計算結果表")
+    for key, prior in anchors.items():
+        if key[1] == first:
+            _require(key in actual and actual[key]["amount"] == prior["amount"], "除息歷史對照不符")
+    events = [r for key, r in actual.items() if key[1] > old]
+    return events, dict(url=url, after=old, fromDate=first, through=last, rowsByDay=counts)
+
+
+def _dividends(session, old, target, days, existing, scope):
     notice = _get(session, DIV)
     _require(isinstance(notice, list) and notice, "除息預告空白")
     selected, seen, etf_dates = [], set(), []
@@ -95,17 +172,19 @@ def _dividends(session, old, target, days, existing):
         if not old < when <= target:
             continue
         _require(when in days and row["Exdividend"] == "息", "除息日或權息別待核")
-        amt = Decimal(str(row["CashDividend"]).strip())
-        _require(amt.is_finite() and 0 < amt <= 1000000, code + " 金額未公告")
-        selected.append(dict(code=code, name=row["Name"].strip(), date=when, payDate=None,
-                             amount=float(amt), amountStatus="確定", partsStatus="未知", parts=None,
-                             source=DIV, sourceName="證交所除權除息預告表"))
-    _require(etf_dates and min(etf_dates) <= days[0] and max(etf_dates) > target, "除息預告涵蓋不足")
+        selected.append(_payout(code, row["Name"], when, row["CashDividend"], DIV, "證交所除權除息預告表"))
+    backup = None
+    if not etf_dates or min(etf_dates) > days[0] or max(etf_dates) <= target:
+        notices = selected
+        selected, backup = _result_dividends(session, days, old, existing, scope)
+        results = {(r["code"], r["date"]): r["amount"] for r in selected}
+        _require(all(results.get((r["code"], r["date"])) == r["amount"] for r in notices),
+                 "除息預告與計算結果不符")
     keyed = {(r["code"], r["date"]): r for r in selected}
     for key, event in existing.items():
         if old < key[1] <= target:
             _require(key in keyed and event["amount"] == keyed[key]["amount"], "既存公告與新資料不符")
-    return selected
+    return selected, backup
 
 
 def _check_market(session, days, events, scope=None):
@@ -148,7 +227,7 @@ def _check_market(session, days, events, scope=None):
     return urls
 
 
-def _split_html(session, target):
+def _split_html(session):
     from bs4 import BeautifulSoup
     from email.utils import parsedate_to_datetime
     from datetime import timezone
@@ -156,7 +235,6 @@ def _split_html(session, target):
     r.raise_for_status()
     _require(r.url.rstrip("/")==SPLIT_WEB, "分割來源異常")
     sent=parsedate_to_datetime(r.headers["Date"]).astimezone(timezone(timedelta(hours=8)))
-    _require(sent.date().isoformat()==target,"分割清單回應非當日")
     doc=BeautifulSoup(r.content.decode('utf-8-sig'),"html.parser")
     rows=[]
     for table in doc.select("table"):
@@ -167,20 +245,26 @@ def _split_html(session, target):
             if vals:
                 rows.append(vals)
     _require(len(rows)>1,"分割備援清單缺漏")
-    return {"date":target,"stat":"OK","fields":rows[0],"data":rows[1:]}
+    return {"date":sent.date().isoformat(),"stat":"OK","fields":rows[0],"data":rows[1:]}
 
-def _splits(session, old, target):
+def _splits(session, old, target, refs):
     source=SPLIT
     try:
         p = _get(session, SPLIT)
     except Exception:
-        p = _split_html(session, target)
+        p = _split_html(session)
         source=SPLIT_WEB
     if isinstance(p,dict) and p.get("stat")=="OK" and not p.get("date"):
-        p = _split_html(session,target)
+        p = _split_html(session)
         source=SPLIT_WEB
     cols, rows = _table(p, "ETF 分割預告")
-    _require(_date(p.get("date", "")) == target, "分割預告日期不符")
+    observed = _date(p.get("date", ""))
+    # On weekends/holidays the response can postdate the latest TWSE close.
+    # Never accept a stale list or one that crosses another trading session.
+    lag = (Day.fromisoformat(observed) - Day.fromisoformat(target)).days
+    _require(0 <= lag <= 10, "分割預告日期不符")
+    if lag:
+        _check_gaps(session, target, observed, [], refs)
     _require("分割" in "".join(cols), "非分割清單")
     def col(part):
         choices = [i for i, c in enumerate(cols) if part in c]
@@ -193,7 +277,7 @@ def _splits(session, old, target):
         _require(ETF.fullmatch(code) and start <= resume, "分割紀錄異常")
         # Current JS treats every covered day as split=false. Stop before crossing a split.
         _require(resume <= old or start > target, code + " 分割期間須另核單位")
-    return len(rows),source
+    return len(rows),source,observed
 
 
 def sync_events(session, evidence, date, listed_codes=None):
@@ -208,16 +292,19 @@ def sync_events(session, evidence, date, listed_codes=None):
         days, refs = _sessions(session, old, target)
         table = {(r["code"], r["date"]): r for r in evidence["events"]}
         _require(len(table) == len(evidence["events"]), "原始公告重複")
-        events = _dividends(session, old, target, days, table)
-        n_splits,split_source = _splits(session, old, target)
         scope = set(listed_codes) if listed_codes is not None else None
+        events,backup = _dividends(session, old, target, days, table, scope)
+        n_splits,split_source,split_date = _splits(session, old, target, refs)
         market_refs = _check_market(session, days, events,scope)
         for row in events:
             k = row["code"], row["date"]
             if k not in table or table[k]["amountStatus"] != "確定":
                 table[k] = row
         audit = {"after": old, "through": target, "sessions": days, "calendar": refs, "market": market_refs,
-                 "dividends": DIV, "dividendCount": len(events), "split": split_source, "splitRows": n_splits}
+                 "dividends": DIV, "dividendCount": len(events), "split": split_source, "splitRows": n_splits,
+                 "splitObserved": split_date}
+        if backup is not None:
+            audit["dividendResults"] = backup
         updated = dict(events=sorted(table.values(), key=lambda e: e["date"], reverse=True),
                        dates=dates + days, through=target, eventChecks=[*evidence.get("eventChecks", []), audit])
         if scope is not None:

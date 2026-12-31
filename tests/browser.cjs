@@ -49,6 +49,16 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
     await page.locator('[data-topic="yield"]').click();
     await page.selectOption('#rd-focus','00961');
     await page.selectOption('#rd-vs','0056');
+    await page.locator('#rd-x-table').waitFor();
+    await page.locator('[data-xsort="duration"]').click();
+    if(index.latest==='2026-12-31'){
+      await page.selectOption('#rd-x-base','2026-12-15');
+      assert.match(await page.innerText('[data-cross="00961"]'),/第 1 日/);
+      assert.match(await page.innerText('[data-cross="00961"]'),/10\.46%/);
+      await page.locator('[data-xspan="5"]').click();
+      assert.match(await page.innerText('#rd-x-period'),/2026-12-23/);
+    }
+    await page.locator('[data-xspan="10"]').click();
     console.log('Radar high dividend',width,await page.innerText('#rd-editor'));
     assert((await page.innerText('#rd-editor')).includes('00961'));
     if(index.latest==='2026-12-30')assert((await page.innerText('#rd-editor')).includes('30.40%'));
@@ -69,18 +79,45 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
       const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#rd-tools [data-act="'+act+'"]').click()]);
       const body=require('node:fs').readFileSync(await download.path(),'utf8');
       assert(body.includes('00905')&&body.includes('00912')&&body.includes('data/history/'));
+      assert(body.includes('含息報酬')&&body.includes('受益人')&&body.includes('peer-prices.json'));
+      if(index.latest==='2026-12-31')assert(body.includes('-96')&&body.includes('2026-12-24'));
     }
     await page.locator('[data-period="30"]').click();
     await page.selectOption('#rd-channel','social');
     await page.fill('#rd-word','不存在的新聞標題');
     assert((await page.innerText('#rd-theme')).includes('沒有符合'));
-    await page.goto(base+'?view=radar&topic=factor&focus=00905&vs=00912');
+    await page.goto(base+'?view=radar&topic=factor&focus=00905&vs=00912#rd-cross');
     await page.locator('#rd-editor').waitFor();
     assert.equal(await page.inputValue('#rd-focus'),'00905');
     assert.equal(await page.inputValue('#rd-vs'),'00912');
+    await page.locator('#rd-x-table').waitFor();
+    if(index.latest==='2026-12-31'){
+      assert.match(await page.innerText('[data-cross="00905"]'),/4\.40%/);
+      assert.match(await page.innerText('[data-cross="00912"]'),/\+8 人/);
+      console.log('Cross comparison',width,await page.innerText('#rd-x-period'),await page.innerText('.xc-diff'));
+      await page.selectOption('#rd-day','2026-12-24');
+      assert(!(await page.innerText('#rd-x-period')).includes('2026-12-31'));
+    }
     console.log('Radar factor',width,await page.innerText('#rd-editor'));
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
     assert(overflow<=1,'Unexpected page overflow '+overflow);
+    await page.goto(base+'?view=universe&d='+index.dates[1].date+'#issuerShareHeading');
+    await page.locator('#issuerSummaryBody tr').first().waitFor();
+    assert((await page.innerText('#issuerShareMeta')).includes(index.dates[1].date));
+    await page.click('#reloadSnapshotBtn');
+    await page.waitForFunction(d=>document.getElementById('issuerShareMeta').textContent.includes(d),index.latest);
+    const observed=await page.innerText('#issuerShareMeta');
+    assert(observed.includes('快照估算'));
+    await page.click('#issuerOfficialMode');
+    const announced=await page.innerText('#issuerShareMeta');
+    assert(announced.includes('投信公告'));
+    if(index.latest==='2026-12-31'){
+      assert(observed.includes('可用 89 檔')&&announced.includes('可用 4 檔'));
+      assert.equal(await page.locator('#issuerSummaryBody tr').count(),22);
+    }
+    await page.click('#issuerSnapshotMode');
+    assert.equal(await page.innerText('#issuerShareMeta'),observed);
+    console.log('Issuer modes',width,observed,announced);
     assert.deepEqual(errors,[]);
     console.log('Six views, fund search, radar controls and exports OK',width);
    } catch(e) {

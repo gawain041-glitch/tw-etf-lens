@@ -1,0 +1,16 @@
+#rd-cross,#issuerShareHeading{scroll-margin-top:5rem}
+#rd-cross .rd-scroll{margin-top:.8rem}
+#rd-cross button[aria-pressed=true]{color:#fff;background:var(--accent);border-color:var(--accent)}
+#rd-cross .xc-diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.4rem,1fr));gap:.6rem;color:var(--deep);background:var(--quiet);padding:.85rem 1rem;margin-top:.9rem;border-radius:.65rem;align-items:center}
+#rd-cross .xc-diff strong{display:block;font-size:.92rem}
+#rd-cross .xc-diff b{font-size:.86rem;font-weight:650}
+#rd-x-table small{max-width:11rem;overflow:hidden;text-overflow:ellipsis}
+#rd-x-table tr.xc-vs td{background:#eff6fb}
+#rd-cross details p{font-size:.84rem}
+#rd-cross #rd-x-period{color:var(--deep);font-weight:600}
+@media(max-width:550px){
+ #rd-x-table td:first-child small{max-width:7rem}
+ #rd-cross .xc-diff{grid-template-columns:1fr 1fr}
+ #rd-cross .xc-diff b{grid-column:1/-1}
+ #rd-cross [data-xspan]{font-size:.8rem;padding:.4rem .55rem}
+}

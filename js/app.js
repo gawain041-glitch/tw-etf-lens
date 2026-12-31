@@ -42,6 +42,7 @@ const state = {
   lookupQuery: "",
   lookupSort: "weight", // "weight" | "value"
   universeSearch: "",
+  issuerMode: "snapshot",
   universeIssuerFilter: "all",
   universeStrategyFilter: "all",
   showAllUniverse: false,
@@ -282,10 +283,11 @@ async function fetchSnapshotByKey(dateKey, bustCache = false) {
   try {
     if(bustCache){
       const evidence=await fetch('./data/research.json?t='+Date.now(),{cache:"no-store"});
-      if(evidence.ok) window.etfResearchReady=await evidence.json();
+      if(!evidence.ok)throw new Error("同日投信資料暫時無法讀取");
+      window.etfResearchReady=await evidence.json();
     }
     research=await window.etfResearchReady;
-  } catch { /* No dated evidence. assessFund will keep unconfirmed amounts out. */ }
+  } catch (error) { if (bustCache) throw error; /* Leave amounts unconfirmed on initial load. */ }
   const data = normalizeSnapshot(await res.json(),research);
   state.snapshotCache.set(dateKey, data);
   return data;
@@ -309,8 +311,12 @@ function findPreviousDate(currDate) {
 }
 
 async function activateSnapshot(dateKey, bustCache = false) {
+  const snapshot = await fetchSnapshotByKey(dateKey, bustCache);
+  if (bustCache && dateKey === "latest" && snapshot.rankingDate !== state.historyIndex?.latest) {
+    throw new Error("最新快照與索引日期不同，請稍後再試");
+  }
   state.selectedDateKey = dateKey;
-  state.snapshot = await fetchSnapshotByKey(dateKey, bustCache);
+  state.snapshot = snapshot;
   rebuildFundMaps();
 
   const currDate = getEffectiveCurrentDate();
@@ -407,7 +413,7 @@ function renderHeaderAndFilters() {
   const sampleFund = getSortedOfficialFunds()[0];
   const basisNote = `規模日期已核 ${stats.verifiedAum}／${stats.totalFunds} 檔`;
   const quoteText = formatQuoteDateSummary(snap.quotes);
-  const flowNote = "單位日未確認時暫停規模比較及淨申贖估算，已揭露淨資產例外";
+  const flowNote = "個檔榜單維持公告及日期核對結果，不隨上方模式切換。單位日未確認時暫停估算淨申贖";
   $("universeMeta").textContent = [basisNote, quoteText, flowNote].filter(Boolean).join(" · ");
 }
 
@@ -1147,19 +1153,51 @@ function renderLookupView() {
 
 /* ==================== VIEW 3: COMPETITOR OBSERVATORY (STRICTLY OFFICIAL!) ==================== */
 
-function renderUniverseView() {
-  const prevOfficial = state.prevSnapshot ? state.prevSnapshot.funds : null;
-  const { totalTopAum, totalFundsCount, prevFundsCount, universeSizeChanged, issuers, missingAum, addedFunds, droppedFunds } =
-    aggregateByIssuer(state.officialFunds, prevOfficial);
+function issuerSummary() {
+  const official = state.issuerMode === "official";
+  for (const [id, selected] of [["issuerSnapshotMode", !official], ["issuerOfficialMode", official]]) {
+    $(id).setAttribute("aria-pressed", String(selected));
+    $(id).classList.toggle("btn-primary", selected);
+    $(id).classList.toggle("btn-soft", !selected);
+  }
+  if (!window.ETFIssuer) {
+    $("issuerShareMeta").textContent = "總覽計算程式未載入，請重新整理網頁。";
+    return [];
+  }
+  const s = window.ETFIssuer.summarize(state.snapshot, state.prevSnapshot, state.issuerMode);
+  const {rankingDate, generatedAt} = state.snapshot;
+  const stamp = Number.isFinite(Date.parse(generatedAt)) ?
+    new Date(generatedAt).toLocaleString("zh-TW", {timeZone:"Asia/Taipei", hour12:false}) : "待核";
+  $("issuerShareMeta").textContent = [
+    (official ? "投信公告" : "快照估算") + " · 基準日 " + rankingDate,
+    "快照產生於 " + stamp + "（台灣時間）",
+    `收錄 ${s.count} 檔、${s.issuers.length} 家投信，可用 ${s.usable} 檔`,
+    "占比分母 " + (s.total ? amount(s.total) : "待核")
+  ].join(" ｜ ");
+  $("issuerShareMethod").textContent = (official
+    ? "規模採同日投信公告淨資產。"
+    : "估算規模以當日快照單位數乘以同日預估淨值，可能與投信公告不同。") +
+    "樣本占比只計本模式可用商品，並非全市場占有率。淨申贖估算以兩日單位數之差乘以當日淨值。";
+  const notes = [];
+  for (const [reason,codes] of s.excluded)
+    notes.push(`未納入 ${codes.length} 檔（${reason}${codes.length <= 6 ? " · " + codes.join("、") : ""}）`);
+  if (!s.comparableDay) notes.push("無法確認前一交易日資料，暫停計算單日規模變動與淨申贖");
+  else notes.push(`與 ${s.prev} 比較，僅列同一投信兩日可用商品一致的日變動` +
+    (s.changed.length ? "（" + s.changed.join("、") + " 樣本異動）" : ""));
+  if (s.mismatches.length) notes.push(`${s.mismatches.length} 檔單位增減欄與兩日差額不符（${s.mismatches.join("、")}），此處採兩日差額`);
+  if (s.unchecked) notes.push(`${s.unchecked} 檔分割狀態待核，單位數異動可能包含分割，淨申贖僅供估算`);
+  if (s.splits.length) notes.push("涉及分割，暫停計算該投信淨申贖（" + s.splits.join("、") + "）");
+  $("issuerShareNotes").textContent = notes.join("。") + "。";
+  if (EMBED) $("issuerUpdateInfo").textContent = "離線版本僅能重讀檔內最新快照。線上版週一至週五台灣時間 15:30、20:00 排程抓取資料。";
+  return s.issuers;
+}
 
-  const sampleFund = getSortedOfficialFunds()[0];
-  const countWarn = universeSizeChanged
-    ? ` 母體變動，新增 ${addedFunds.join("、")||"無"}，本期未列 ${droppedFunds.join("、")||"無"}。不得直接比較兩期總額。`
-    : "";
-  $("universeHeading").textContent = missingAum ? "收錄清單（部分規模待核，暫不排名）" : `樣本規模排行（${totalFundsCount} 檔）`;
-  $("issuerShareMeta").textContent = `收錄 ${totalFundsCount} 檔／${issuers.length} 家投信。` +
-    (missingAum ? `${missingAum} 檔規模日期待核，暫停計算合計規模及市占。` :
-      `同日樣本合計 ${amount(totalTopAum)}，占比僅限本樣本。`) + countWarn;
+function renderUniverseView() {
+  const prevOfficial = state.prevSnapshot?.funds;
+  const issuers = issuerSummary();
+  const funds = Object.values(state.officialFunds);
+  $("universeHeading").textContent = funds.some(f => !(f.aumYi > 0)) ?
+    "收錄清單（部分規模待核，暫不排名）" : `樣本規模排行（${funds.length} 檔）`;
 
   $("resetIssuerFilterBtn").classList.toggle("hidden", state.universeIssuerFilter === "all");
 
@@ -1169,7 +1207,7 @@ function renderUniverseView() {
       const barW = row.marketSharePct==null?0:Math.min(100, Math.max(2, row.marketSharePct));
       return `<tr class="clickable-row ${selected ? "is-selected-row" : ""}" data-select-issuer="${escapeHtml(row.issuer)}">
         <td><strong>${escapeHtml(row.issuer)}</strong></td>
-        <td class="num">${row.fundCount} 檔 <span class="muted">(${row.passiveCount}被 / ${row.activeCount}主)</span></td>
+        <td class="num">${row.fundCount}／${row.collectedCount} 檔 <span class="muted">(${row.passiveCount}被 / ${row.activeCount}主)</span></td>
         <td class="num"><strong>${amount(row.totalAumYi)}</strong></td>
         <td class="num ${signClass(row.aumDeltaYi)}">${fmtSignedAum(row.aumDeltaYi)}</td>
         <td class="num ${signClass(row.netFlowYi)}">${fmtSignedAum(row.netFlowYi)}</td>
@@ -1179,7 +1217,7 @@ function renderUniverseView() {
             <strong>${fmtPct(row.marketSharePct, 1)}</strong>
           </div>
         </td>
-        <td class="muted num">${escapeHtml(row.topFunds.join("、"))}</td>
+        <td class="muted num">${escapeHtml(row.topFunds.join("、") || "—")}</td>
       </tr>`;
     })
     .join("");
@@ -1455,6 +1493,14 @@ function renderAll() {
 
 /* ==================== ACTIONS ==================== */
 
+function syncUniverseUrl() {
+  if (EMBED || !window.history?.replaceState || state.view !== "universe") return;
+  const url = new URL(window.location.href);
+  url.search = "?view=universe";
+  if (state.selectedDateKey !== "latest") url.searchParams.set("d", state.selectedDateKey);
+  window.history.replaceState({}, "", url.toString());
+}
+
 function switchView(viewName) {
   state.view = viewName;
   document.body.classList.toggle("research-active", ["flows","payout","radar"].includes(viewName));
@@ -1579,13 +1625,17 @@ function bindEvents() {
     if(!btn.dataset.ticker) $("diffPanel").scrollIntoView({block:"start"});
   });
   document.querySelectorAll(".nav-tab").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+    btn.addEventListener("click", () => {
+      switchView(btn.dataset.view);
+      syncUniverseUrl();
+    });
   });
 
   $("snapshotDateSelect").addEventListener("change", async (e) => {
     const key = e.target.value;
     try {
       await activateSnapshot(key, false);
+      syncUniverseUrl();
       renderAll();
       showToast(key === "latest" ? "已切換回最新快照" : `已載入 ${key} 歷史快照`);
     } catch (err) {
@@ -1595,6 +1645,7 @@ function bindEvents() {
 
   $("backToLatestBtn").addEventListener("click", async () => {
     await activateSnapshot("latest", false);
+    syncUniverseUrl();
     renderAll();
     showToast("已切回最新快照");
   });
@@ -1850,15 +1901,33 @@ function bindEvents() {
     showToast(`已將 ${btn.dataset.addAndJump} 加入組合`);
   });
 
+  for (const [id, mode] of [["issuerSnapshotMode", "snapshot"], ["issuerOfficialMode", "official"]]) {
+    $(id).addEventListener("click", () => {
+      state.issuerMode = mode;
+      if (state.snapshot) renderUniverseView();
+    });
+  }
   $("reloadSnapshotBtn").addEventListener("click", async () => {
+    const oldIndex = state.historyIndex;
+    const button = $("reloadSnapshotBtn");
+    button.disabled = true;
+    button.textContent = "讀取最新快照中…";
+    $("snapshotDateSelect").disabled = true;
     try {
+      if (!(await fetchHistoryIndex(true))?.latest) throw new Error("無法取得最新日期");
       state.snapshotCache.clear();
-      await fetchHistoryIndex(true);
-      await activateSnapshot(state.selectedDateKey, true);
+      await activateSnapshot("latest", true);
+      syncUniverseUrl();
       renderAll();
-      showToast("已重新讀取最新快照與歷史索引");
+      showToast("已重新讀取最新快照 " + state.snapshot.rankingDate);
     } catch (err) {
+      state.historyIndex = oldIndex;
+      state.snapshotCache.clear();
       showToast(`讀取失敗：${err.message}`);
+    } finally {
+      $("snapshotDateSelect").disabled = false;
+      button.disabled = false;
+      button.textContent = "重新讀取最新快照";
     }
   });
 
@@ -1903,7 +1972,8 @@ function bindEvents() {
 async function init() {
   loadCustomFunds();
   bindEvents();
-  switchView(new URLSearchParams(location.search).get("view")==="radar"?"radar":location.search ? "portfolio":"flows");
+  const view = new URLSearchParams(location.search).get("view");
+  switchView(["radar","universe"].includes(view) ? view : location.search ? "portfolio" : "flows");
   try {
     await fetchHistoryIndex(false);
     // Restore historical snapshot date from URL `?d=YYYY-MM-DD` if present!
@@ -1924,6 +1994,7 @@ async function init() {
       switchView("lookup");
     }
     renderAll();
+    if(view==="universe"&&location.hash==="#issuerShareHeading")$("issuerShareHeading").scrollIntoView();
   } catch (err) {
     $("coverageText").textContent = `載入資料快照失敗：${err.message}`;
     $("snapshotDateSelect").innerHTML = `<option value="latest">載入失敗</option>`;

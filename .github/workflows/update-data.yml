@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       quality: ${{ steps.ingest.outputs.quality }}
+      peers: ${{ steps.comparison.outputs.status }}
       changed: ${{ steps.save.outputs.changed }}
     steps:
       - name: Checkout repository
@@ -80,6 +81,27 @@ jobs:
             echo "::warning::部分資料待核，詳見本次摘要。網站僅展示有來源的數值。"
           fi
 
+      - name: Refresh ETF closing prices and weekly TDCC counts
+        id: comparison
+        if: steps.ingest.outputs.quality != 'closed'
+        run: |
+          status=complete
+          python -B scripts/peer_prices.py || status=partial
+          python -B scripts/holder_sync.py || status=partial
+          node - <<'JS' || status=partial
+          const s=require('./data/snapshot.json'),p=require('./data/peer-prices.json'),h=require('./data/holders.json');
+          const codes=Object.keys(s.funds), listed=codes.filter(c=>s.funds[c].market==='上市');
+          const day=s.rankingDate,week=h.dates.at(-1);
+          const prices=listed.filter(c=>p.prices[c]?.[day]>0).length;
+          const counts=codes.filter(c=>Number.isSafeInteger(h.counts[c]?.[week])).length;
+          const note='上市收盤 '+day+' '+prices+'/'+listed.length+'，集保 '+(week||'待補')+' '+counts+'/'+codes.length;
+          console.log(note);
+          require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n'+note+'\n');
+          if(prices!==listed.length||counts!==codes.length||h.warnings.length||Date.parse(day)-Date.parse(week)>86400000*8)process.exitCode=1;
+          JS
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" != complete ]; then echo "::warning::交叉比較有缺項，詳見摘要及各欄日期。"; fi
+
       - name: Refresh public ETF headlines without replacing holdings on feed failure
         if: steps.ingest.outputs.quality != 'closed'
         run: |
@@ -96,7 +118,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/snapshot.json data/history/ data/research.json data/radar.json
+          git add data/snapshot.json data/history/ data/research.json data/radar.json data/peer-prices.json data/holders.json
           DATE_TW=$(TZ="Asia/Taipei" date +"%Y-%m-%d %H:%M")
           git commit -m "chore(data): update Top 100 Taiwan ETF snapshot & history (${DATE_TW} TST)"
           git push
@@ -122,6 +144,10 @@ jobs:
         if: needs.update.outputs.quality != 'complete' && needs.update.outputs.quality != 'closed'
         run: |
           echo "::error::資料不完整，已區別未核對的報價、持股日與公告。請查看更新摘要。"
+          exit 1
+      - if: needs.update.outputs.peers == 'partial'
+        run: |
+          echo "::error::交叉比較更新不完整，請核對上市報價與集保資料。"
           exit 1
       - if: needs.update.outputs.quality == 'complete'
         run: echo "Data complete"

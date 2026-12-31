@@ -66,7 +66,12 @@ export function normalizeSnapshot(snapshot, research) {
   const ranking = verified.length === rows.length;
   for (const f of rows) f.aumRank=null;
   if (ranking) verified.sort((a,b)=>b.aumYi-a.aumYi).forEach((f,i)=>{f.aumRank=i+1});
-  return {...snapshot, funds, stats: {...snapshot.stats, verifiedAum:verified.length, completeCount:rows.filter(f=>f.complete).length}};
+  // Keep the original observations separate from dates and values supplied by issuer disclosures.
+  const sessions = research?.dates || [];
+  const covered = sessions.includes(day) && day >= research?.from && day <= research?.through;
+  const issuerContext = {sessions, splitScope: covered ? research.eventScope?.[day] ?? null : []};
+  return {...snapshot, rawFunds:snapshot.funds, issuerContext, funds,
+    stats: {...snapshot.stats, verifiedAum:verified.length, completeCount:rows.filter(f=>f.complete).length}};
 }
 
 /**

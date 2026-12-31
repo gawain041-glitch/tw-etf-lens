@@ -39,7 +39,7 @@ jobs:
           mkdir _site
           cp -r index.html js css data _site/
           echo 'manifest<<DIGESTS' >> "$GITHUB_OUTPUT"
-          sha256sum index.html js/flow-core.js js/research.js js/app.js js/analytics.js data/snapshot.json data/research.json data/history/index.json css/radar.css js/radar-core.js js/radar.js data/radar.json >> "$GITHUB_OUTPUT"
+          sha256sum index.html js/flow-core.js js/research.js js/app.js js/analytics.js data/snapshot.json data/research.json data/history/index.json css/radar.css js/radar-core.js js/radar.js data/radar.json css/cross.css js/cross-core.js js/cross.js js/issuer-core.js data/holders.json data/peer-prices.json >> "$GITHUB_OUTPUT"
           echo DIGESTS >> "$GITHUB_OUTPUT"
 
       - name: Setup Pages
@@ -69,7 +69,7 @@ jobs:
           import hashlib,os,time,urllib.request
           url=os.environ['SITE_URL'].rstrip('/')+'/'
           pending=dict(reversed(line.split()) for line in os.environ['DIGESTS'].splitlines())
-          assert len(pending)==12
+          assert len(pending)==18
           for attempt in range(6):
               for path,digest in list(pending.items()):
                   try:

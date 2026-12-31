@@ -34,7 +34,7 @@ function setup(){
  if(!state.custom.length&&state.group==='custom')state.group='';
  if(state.stock&&!u.stockNames.has(state.stock))state.stock='';
  if(state.fixed&&!u.days.includes(state.fixed))state.fixed='';
- $('tools').innerHTML=`<button data-act="copy">複製採寫摘要</button><button data-act="csv">匯出比較 CSV</button><button class="rd-primary" data-act="brief">下載採寫底稿 ↓</button>`;
+ $('tools').innerHTML=`<a href="#rd-cross">競品交叉比較 ↓</a><button data-act="copy">複製採寫摘要</button><button data-act="csv">匯出比較 CSV</button><button class="rd-primary" data-act="brief">下載採寫底稿 ↓</button>`;
  $('content').innerHTML=`<div class="rd-filters rd-line">
   <div class="rd-tabs" id="rd-period" aria-label="標題取樣期間"></div>
   <span id="rd-custom-date"><input aria-label="原文起日" type="date" id="rd-from" value="${state.start}" max="${today}"> 至 <input aria-label="原文迄日" type="date" id="rd-end" value="${today}" max="${today}"></span>
@@ -46,6 +46,7 @@ function setup(){
   <div class="rd-body">
    <div id="rd-theme" class="rd-box"></div>
    <section id="rd-compare" class="rd-box"></section>
+   <section id="rd-cross" class="rd-box" aria-label="競品交叉比較"></section>
    <section id="rd-pair" class="rd-box"></section>
    <section id="rd-editor" class="rd-box"></section>
    <details id="rd-method" class="rd-box"><summary>選樣、計算方式及資料限制</summary><div id="rd-notes"></div></details>
@@ -132,6 +133,7 @@ function renderTable(){
  <p class="rd-minor">¹ 前十大合計較 ${result.prev||'前期（無共同資料）'} 的變化，單位為百分點。點名只計標題的完整 ETF 代號。關聯權重只累計已找到的公司，未找到顯示「—」。</p>
  ${excluded.length?`<p class="rd-warn">未納入比較　${excluded.map(r=>esc(r.code+' '+r.problem)).join('、')}。${selected?.problem?'所選商品缺資料，暫停該檔採寫。':''}</p>`:''}`;
  renderPair(); renderBrief();
+ window.ETFCrossUI.render({ids,snapshots,focus:state.focus,vs:state.vs,asOf:state.fixed||u.latest});
  if(overlap){
   const direct=topic.items.filter(x=>x.codes.includes(a.code)||x.codes.includes(b.code));
   const detail=document.createElement('details');
@@ -175,7 +177,7 @@ function renderBrief(){
  root.querySelectorAll('[data-act="copy"],[data-act="brief"]').forEach(btn=>btn.disabled=!overlap);
  $('notes').innerHTML=`<p>標題期間僅用於線索統計，與持股日分開設定。關鍵詞或樣本代號命中即歸類，內文及未提代號的商品別稱不計入點名。標題相同或網址相同的重複刊載會合併，仍可能有不同標題的轉載。來源數按樣本的媒體或平台名稱統計。</p>
  <p>關聯權重依標題中可辨識的公司名稱去重，或依手動指定的持股代號加總。這是已辨識部位，非完整產業占比。沒有社群樣本不代表無討論。${esc(statusMsg())}</p>
- <p>自動選用可比檔數最多的最近持股日。日期相同時使用較新快照，前期取全體有效樣本有資料的上一個共同持股日。原始資料來自 MoneyDJ 持股頁與站內封存，可能落後投信。快照缺收盤價時不推算報酬，本頁僅用揭露權重。</p>
+ <p>自動選用可比檔數最多的最近持股日。日期相同時使用較新快照，前期取全體有效樣本有資料的上一個共同持股日。原始資料來自 MoneyDJ 持股頁與站內封存，可能落後投信。交叉比較另採證交所上市 ETF 收盤與配息，期間在該表標示。</p>
  <p>比較組是研究選樣。前十大合計使用原始現股權重，不將現股放大至 100%。權重異常、代號重複、站內完整性檢查未過或持股不足十檔者排除。中位數取排序後中央值，偶數取中間兩數平均。差距按未四捨五入數值計算。</p>
  <p>${esc(R.groups[state.group][2])} 採寫評估先看原文和可比性，再檢查觀察商品是否在至少三檔中單獨居首或居末。單一指標突出不能推論投資優劣。</p>
  <ul>${result.valid.map(r=>`<li>${esc(fund(r))}　${link(snapshot(r),r.key+' 封存')}　${link(r.f.url,'明細頁')}</li>`).join('')}</ul>`;
@@ -194,6 +196,7 @@ function summary(){
   '排除　'+(result.rows.filter(r=>r.problem).map(r=>r.code+' '+r.problem).join('、')||'無'),
   '關聯持股　'+(companies.length?(state.stock?'手動選取':'標題辨識')+' '+companies.join('、')+'。已辨識部分 '+a.code+' '+pct(a.exposure)+'、'+b.code+' '+pct(b.exposure)+'。未確認留空。':'未指定或無辨識結果。'),
   ...body,'資料限制　依已揭露現股試算，僅適用本組與所列日期。請核對原文和投信同日公告後再引用。',
+  ...window.ETFCrossUI.summary(),
   '持股來源　'+[...new Set(result.valid.map(snapshot))].join(' '),
   ...cited.map(x=>x.date+' '+x.source+'　'+(directly.includes(x)?'【直接點名】':'【議題背景】')+x.title+' '+x.url)].join('\n\n');
 }
@@ -207,6 +210,7 @@ function exportFile(kind){
    const pair=R.pair(r,b);
    rows.push([topic.label,start,end,state.channel,state.word,R.groups[state.group][0],state.customReason||R.groups[state.group][2],result.date,r.code,r.f?.name,r.f?.indexName||r.f?.strategy,r.direct,companies.join('、'),r.hits?.map(x=>x[1]).join('、'),r.exposure,r.stocks?.[0]?.[1],r.one,r.five,r.ten,result.median,r.rank,result.valid.length,result.prev,r.delta,pair?.count,pair?.overlap,b?.code,r.problem||'已揭露現股試算，待核',R.link(r.f?.url),r.key?snapshot(r):'',r.previousKey?snapshot({key:r.previousKey}):'']);
   }
+  rows.forEach((row,i)=>row.push(...window.ETFCrossUI.csv(i?row[8]:null)));
   content=rows.map(row=>row.map(csvCell).join(',')).join('\r\n');ext='csv';
  }else{
   const safe=x=>String(x??'').replace(/[\r\n]+/g,' ').replace(/([\\<>|\x60\[\]*])/g,'\\$1');
@@ -214,6 +218,7 @@ function exportFile(kind){
     '| ETF | 首位持股 | 前五大 | 前十大 | 變化（百分點） |','|---|---|---:|---:|---:|',
     ...result.rows.map(r=>r.problem?'| '+r.code+' | '+r.problem+' | — | — | — |':'| '+safe(fund(r))+' | '+safe(r.stocks[0][1])+' '+pct(r.one)+' | '+pct(r.five)+' | '+pct(r.ten)+' | '+pp(r.delta)+' |'),
     '','前期持股日 '+(result.prev||'缺資料')+'。本組前十大中位數 '+units(result.median)+'%。重疊率按代號加總雙方較小權重。','',
+    ...window.ETFCrossUI.markdown(),
     '## 逐檔核對','',...result.valid.map(r=>'- '+safe(fund(r))+'　'+safe(r.f.indexName||r.f.strategy)+'　[持股快照]('+snapshot(r)+')　'+(R.link(r.f.url)?'[最新明細]('+R.link(r.f.url)+')':'')),
     '','## 原文索引','','篩選　'+safe(state.channel)+'　'+safe(state.word),'',...topic.items.map(x=>'- '+x.date+'　'+safe(x.source)+'　['+safe(x.title)+']('+R.link(x.url).replace(/\)/g,'%29')+')')].join('\n');ext='md';
  }
