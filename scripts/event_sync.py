@@ -2,12 +2,12 @@
 from datetime import date as Day, timedelta
 from decimal import Decimal
 import re
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import urlparse
 
 API = "https://openapi.twse.com.tw/v1/exchangeReport/"
 RWD = "https://www.twse.com.tw/rwd/zh/"
 CAL = RWD + "afterTrading/FMTQIK?response=json"
-HOLIDAYS = "https://www.twse.com.tw/holidaySchedule/holidaySchedule?response=html&date="
+HOLIDAYS = RWD + "holidaySchedule/holidaySchedule?response=json&date="
 DIV = API + "TWT48U_ALL"
 SPLIT = RWD + "split/TWTC9U?response=json"
 SPLIT_WEB = "https://www.twse.com.tw/zh/ETFortune/split"
@@ -45,28 +45,18 @@ def _table(obj, label):
 
 def _closures(session, year):
     """Check the requested year, and count only positively identified closures."""
-    from bs4 import BeautifulSoup
     url = HOLIDAYS + str(year) + "0101"
-    r = session.get(url, timeout=15)
-    r.raise_for_status()
-    got, requested = urlparse(r.url), urlparse(url)
-    _require(got._replace(query="") == requested._replace(query="") and
-             sorted(parse_qsl(got.query)) == sorted(parse_qsl(requested.query)), "休市表來源異常")
-    doc = BeautifulSoup(r.content.decode("utf-8-sig"), "html.parser")
+    payload = _get(session, url)
+    # TWSE uses lowercase "ok" for this report, uppercase "OK" for FMTQIK.
+    _require(isinstance(payload, dict) and payload.get("stat") in ("ok", "OK"), "休市表無法核對")
+    fields, rows = _table(dict(payload, stat="OK"), "休市表")
     heading = str(year - 1911) + "年市場開休市日期"
-    tables = [t for t in doc.select("table")
-              if heading in re.sub(r"\s+", "", t.get_text())]
-    _require(len(tables) == 1, "休市表年份或格式異常")
-    rows = [[re.sub(r"\s+", "", v.get_text()) for v in tr.select("th,td")]
-            for tr in tables[0].select("tr")]
-    header = ["日期", "名稱", "說明"]
-    _require(rows.count(header) == 1, "休市表欄位異常")
+    _require(payload.get("queryYear") == year and payload.get("date") == str(year) + "0101"
+             and re.sub(r"\s+", "", payload.get("title", "")) == heading, "休市表年份不符")
+    _require(fields == ["日期", "名稱", "說明"], "休市表欄位異常")
     closed, seen = set(), set()
-    for row in rows[rows.index(header) + 1:]:
-        if not any(row):
-            continue
-        _require(len(row) == 3, "休市表欄數不符")
-        day, name, note = _date(row[0]), row[1], row[2]
+    for date, name, note in rows:
+        day = _date(date)
         _require(day.startswith(str(year) + "-") and day not in seen, "休市表日期重複或異年")
         seen.add(day)
         # A last trading day can also mention the following holiday in its note.

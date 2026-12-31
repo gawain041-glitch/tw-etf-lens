@@ -11,7 +11,10 @@ result=event_sync.sync_events(update_data.make_session(),e,s['rankingDate'],scop
 print('EVENT-STATUS',result)
 if result['updated']: 
     dump('events',dict(dates=e['dates'],through=e['through'],eventChecks=e.get('eventChecks',[]),eventScope=e.get('eventScope',{}),events=[r for r in e['events'] if r['date']>'2026-12-24']))
-for script,file in [('holder_sync','holders'),('peer_prices','peer-prices')]:
-    subprocess.run([sys.executable,'-B','scripts/'+script+'.py'])
-    p=Path('data/'+file+'.json')
-    if p.exists():dump(file,json.loads(p.read_text('utf-8')))
+
+from datetime import date
+try:
+    rows=event_sync._get(update_data.make_session(),event_sync.DIV)
+    print('SPAN',sorted(set(r['Date'] for r in rows if r['Code'].startswith("00"))))
+except Exception as error:
+    print('STATUS',str(error)[:120])
