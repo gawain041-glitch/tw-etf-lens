@@ -12,15 +12,9 @@ print('EVENT-STATUS',result)
 if result['updated']: 
     dump('events',dict(dates=e['dates'],through=e['through'],eventChecks=e.get('eventChecks',[]),eventScope=e.get('eventScope',{}),events=[r for r in e['events'] if r['date']>'2026-12-24']))
 
-from datetime import date
-try:
-    rows=event_sync._get(update_data.make_session(),event_sync.DIV)
-    print('SPAN',sorted(set(r['Date'] for r in rows if r['Code'].startswith("00"))))
-except Exception as error:
-    print('STATUS',str(error)[:120])
-for partial in ['rwd/zh/exRight/TWT49U?response=json&strDate=', 'exchangeReport/TWT49U?response=json&strDate=','exchangeReport/TWT49U?response=json&startDate=']:
-    u='https://www.twse.com.tw/'+partial+'20261223&endDate=20261231'
-    try:
-        r=requests.get(u,timeout=12);r.encoding='utf-8'
-        print('OTHER',partial,r.text[:310],r.text[-120:])
-    except Exception as ex:print('OTHER',partial,str(ex)[:50])
+
+events,audit=event_sync._result_dividends(update_data.make_session(), [d for d in e['dates'] if d>'2026-12-09'], '2026-12-09',{},scope)
+known={(x['code'],x['date']):x['amount'] for x in e['events'] if x['code'] in scope and x['date']>'2026-12-09'}
+got={(r['code'],r['date']):r['amount'] for r in events if r['code'] in scope}
+print("HISTORICAL",len(got),len(known),[key for key in known if got.get(key)!=known[key]])
+dump('missing',[r for r in events if r['code'] in scope and (r['code'],r['date']) not in known])
