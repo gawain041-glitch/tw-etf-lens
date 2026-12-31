@@ -27,12 +27,22 @@ def name_key(name):
     return re.sub(r"(?:ETF(?:基金)?)?$", "", re.sub(r"[\s*]", "", text))
 
 
-def number(cell):
+def number(cell, ceiling=100000000):
     s = str(cell).strip()
     if not re.fullmatch(r"(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,6})?", s):
         return None
     n = Decimal(s.replace(",", ""))
-    return float(n) if 0 < n < 100000000 else None
+    return float(n) if 0 < n < ceiling else None
+
+
+# Exact short names observed on TWSE alongside the issuer's catalog labels.
+ALIASES = {
+    "00733": ("臺灣中小A級動能50 ETF基金", "富邦臺灣中小"),
+    "00936": ("台新永續高息中小型ETF", "台新永續高息中小"),
+    "00947": ("台新臺灣IC設計動能ETF基金", "台新臺灣IC設計"),
+    "00962": ("台新AI優息動能基金", "台新AI優息動能"),
+    "009804": ("聯邦台灣精彩50ETF基金", "聯邦台精彩50"),
+}
 
 
 def parse_report(payload, day, names, minimum=500):
@@ -58,14 +68,17 @@ def parse_report(payload, day, names, minimum=500):
             continue
         require(code not in seen, "代號重複 " + code)
         seen.add(code)
-        if not name_key(row[ni]) or name_key(row[ni]) != name_key(names[code]):
+        alias = ALIASES.get(code)
+        expected = alias[1] if alias and names[code] == alias[0] else names[code]
+        if not name_key(row[ni]) or name_key(row[ni]) not in (name_key(expected), name_key(names[code])):
             problems.append(code + " 證券簡稱待核 " + str(row[ni])[:25])
             continue
         sign = re.sub(r"<[^>]+>", "", str(row[signs[0]] or "")).strip()
         if sign not in ("", "+", "-", "＋", "－", "−"):
             flags[code] = sign[:16]
         close = number(row[pi])
-        if close is None or number(row[vi]) is None:
+        volume = number(row[vi], 10**13)
+        if close is None or volume is None or not volume.is_integer():
             problems.append(code + " 無有效成交或收盤")
             continue
         prices[code] = close
