@@ -37,8 +37,40 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
       console.log('Issuer evidence on comparison page',note);
      }
     }
+    await page.locator('button[data-view="radar"]').click();
+    await page.locator('#rd-group').waitFor();
+    await page.locator('[data-topic="yield"]').click();
+    await page.selectOption('#rd-focus','00961');
+    await page.selectOption('#rd-vs','0056');
+    console.log('Radar high dividend',width,await page.innerText('#rd-editor'));
+    assert((await page.innerText('#rd-editor')).includes('00961'));
+    if(index.latest==='2026-12-30')assert((await page.innerText('#rd-editor')).includes('30.40%'));
+    await page.selectOption('#rd-stock','2330');
+    await page.locator('[data-sort="exposure"]').click();
+    await page.locator('[data-act="edit"]').click();
+    await page.fill('#rd-ids','00905, 00912,00938,009803');
+    await page.locator('[data-act="apply"]').click();
+    await page.selectOption('#rd-focus','00905');
+    await page.selectOption('#rd-vs','00912');
+    assert((await page.innerText('#rd-editor')).includes('00912'));
+    for(const act of ['csv','brief']){
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#rd-tools [data-act="'+act+'"]').click()]);
+      const body=require('node:fs').readFileSync(await download.path(),'utf8');
+      assert(body.includes('00905')&&body.includes('00912')&&body.includes('data/history/'));
+    }
+    await page.locator('[data-period="30"]').click();
+    await page.selectOption('#rd-channel','social');
+    await page.fill('#rd-word','不存在的新聞標題');
+    assert((await page.innerText('#rd-theme')).includes('沒有符合'));
+    await page.goto(base+'?view=radar&topic=factor&focus=00905&vs=00912');
+    await page.locator('#rd-editor').waitFor();
+    assert.equal(await page.inputValue('#rd-focus'),'00905');
+    assert.equal(await page.inputValue('#rd-vs'),'00912');
+    console.log('Radar factor',width,await page.innerText('#rd-editor'));
+    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+    assert(overflow<=1,'Unexpected page overflow '+overflow);
     assert.deepEqual(errors,[]);
-    console.log('Five views, fund search and detail OK',width);
+    console.log('Six views, fund search, radar controls and exports OK',width);
    } catch(e) {
     console.error('Loading:',await page.locator('#fr-loading').textContent({timeout:1500}).catch(()=>''),errors);
     throw e;

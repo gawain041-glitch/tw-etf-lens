@@ -80,6 +80,12 @@ jobs:
             echo "::warning::部分資料待核，詳見本次摘要。網站僅展示有來源的數值。"
           fi
 
+      - name: Refresh public ETF headlines without replacing holdings on feed failure
+        if: steps.ingest.outputs.quality != 'closed'
+        run: |
+          node scripts/radar-news.mjs || echo "::warning::更新標題失敗，沿用前次來源索引。"
+          node -e "const d=require('./data/radar.json'); if(!Array.isArray(d.items)||!Array.isArray(d.feeds))process.exit(1)"
+
       - name: Commit and push updated snapshot and daily history
         id: save
         if: steps.ingest.outputs.quality != 'closed'
@@ -90,7 +96,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/snapshot.json data/history/ data/research.json
+          git add data/snapshot.json data/history/ data/research.json data/radar.json
           DATE_TW=$(TZ="Asia/Taipei" date +"%Y-%m-%d %H:%M")
           git commit -m "chore(data): update Top 100 Taiwan ETF snapshot & history (${DATE_TW} TST)"
           git push

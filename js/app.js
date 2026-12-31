@@ -1457,13 +1457,14 @@ function renderAll() {
 
 function switchView(viewName) {
   state.view = viewName;
-  document.body.classList.toggle("research-active", ["flows","payout"].includes(viewName));
-  ["flows","payout","portfolio", "lookup", "universe"].forEach((v) => {
+  document.body.classList.toggle("research-active", ["flows","payout","radar"].includes(viewName));
+  ["flows","payout","radar","portfolio", "lookup", "universe"].forEach((v) => {
     $(`view-${v}`).classList.toggle("hidden", v !== viewName);
   });
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.view === viewName);
   });
+  if(viewName==="radar")window.ETFOpenRadar?.();
 }
 
 function addPosition(id, defaultAmount = "100000") {
@@ -1902,7 +1903,7 @@ function bindEvents() {
 async function init() {
   loadCustomFunds();
   bindEvents();
-  switchView(location.search ? "portfolio":"flows");
+  switchView(new URLSearchParams(location.search).get("view")==="radar"?"radar":location.search ? "portfolio":"flows");
   try {
     await fetchHistoryIndex(false);
     // Restore historical snapshot date from URL `?d=YYYY-MM-DD` if present!

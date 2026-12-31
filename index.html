@@ -7,6 +7,7 @@
   <meta name="description" content="輸入你的台股 ETF 持股金額，透視現股、期貨多空與選擇權已收錄部位、上市櫃分日報酬貢獻、ETF 重疊率，並提供投信規模淨申贖與每日持股異動觀測。">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/research.css">
+  <link rel="stylesheet" href="./css/radar.css">
 </head>
 <body>
   <header class="site-header">
@@ -20,6 +21,7 @@
       </div>
       <nav class="nav-tabs" aria-label="主要功能頁籤">
         <button type="button" class="nav-tab is-active" data-view="flows">規模與申贖</button>
+        <button type="button" class="nav-tab" data-view="radar">競品雷達</button>
         <button type="button" class="nav-tab" data-view="payout">配息觀察</button>
         <button type="button" class="nav-tab" data-view="portfolio">組合透視</button>
         <button type="button" class="nav-tab" data-view="lookup">反查個股</button>
@@ -35,6 +37,14 @@
       <button type="button" id="backToLatestBtn" class="btn btn-sm">切回最新快照</button>
     </div>
 
+    <section id="view-radar" class="hidden" aria-label="競品雷達">
+      <div class="rd-head">
+        <div><div class="fr-brow">台股 ETF　／　議題與持股</div><h1>競品雷達</h1></div>
+        <div id="rd-tools" class="rd-line"></div>
+      </div>
+      <div id="rd-content"><p role="status">正在比對持股日期與來源…</p></div>
+      <div id="rd-status" role="status" aria-live="polite"></div>
+    </section>
     <!-- VIEW 1: PORTFOLIO X-RAY -->
     <section id="view-flows" class="fr">
       <div class="fr-line fr-top"><div><div class="fr-brow">投信投顧業觀察　／　台股 ETF</div><h1>規模變動與資金流向</h1></div><span id="fr-asof"></span></div>
@@ -428,6 +438,8 @@
   <script src="./js/flow-core.js"></script>
   <script src="./js/payout.js"></script>
   <script src="./js/research.js"></script>
+  <script src="./js/radar-core.js"></script>
+  <script src="./js/radar.js"></script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

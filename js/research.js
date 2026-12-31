@@ -140,6 +140,8 @@ async function initialise(){
   const e=await window.etfResearchReady;
   const ix=embed?.index||await read('history/index.json');
   const snapshots=embed?.snapshots||Object.fromEntries(await Promise.all(ix.dates.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)).slice(0,60).map(async x=>[x.date,await read('history/'+x.date+'.json')])));
+  window.etfRadarSnapshots=snapshots;
+  document.dispatchEvent(new Event('etf-snapshots'));
   archive=F.prepare(snapshots,e);archive.through=e.through;window.Payout.validateEvents(archive.events);
   for(const m of ['issuer','snapshot']) F.validate(F.selectRows(archive,m),archive.events);
   const status=archive.status;
@@ -147,7 +149,10 @@ async function initialise(){
   $('asof').classList.toggle('fr-stale',!!(status.warnings.length||status.staleHoldings||status.missingHoldings||status.twse!==status.date||status.tpex!==status.date||status.date>status.through));
   $('refs').innerHTML=link(e.divSource,'證交所配息清單')+'　'+link(e.splitSource,'分割及反分割')+'　'+link('https://github.com/gawain041-glitch/tw-etf-lens/tree/main/data/history','每日快照');
   attach();setRows(true);$('loading').hidden=true;$('panel').hidden=false
- }catch(e){$('loading').textContent='無法完成資料核對，已停止試算。'+e.message}
+ }catch(e){
+  if(!window.etfRadarSnapshots)document.dispatchEvent(new Event('etf-snapshots-error'));
+  $('loading').textContent='無法完成資料核對，已停止試算。'+e.message
+ }
 }
 initialise()
 })();
