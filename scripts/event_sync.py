@@ -9,6 +9,7 @@ RWD = "https://www.twse.com.tw/rwd/zh/"
 CAL = RWD + "afterTrading/FMTQIK?response=json"
 HOLIDAYS = RWD + "holidaySchedule/holidaySchedule?response=json&date="
 DIV = API + "TWT48U_ALL"
+RESULTS = RWD + "exRight/TWT49U?response=json&startDate="
 SPLIT = RWD + "split/TWTC9U?response=json"
 SPLIT_WEB = "https://www.twse.com.tw/zh/ETFortune/split"
 MARKET = RWD + "afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date="
@@ -105,7 +106,55 @@ def _sessions(session, old, target):
     return add, sources
 
 
-def _dividends(session, old, target, days, existing):
+def _payout(code, name, when, amount, url, label):
+    amt = Decimal(str(amount).strip())
+    _require(amt.is_finite() and 0 < amt <= 1000000, code + " 金額未公告")
+    return dict(code=code, name=name.strip(), date=when, payDate=None,
+                amount=float(amt), amountStatus="確定", partsStatus="未知", parts=None,
+                source=url, sourceName=label)
+
+
+def _result_dividends(session, days, old, existing, scope):
+    """Recover expired advance notices from the exchange's final ex-date results."""
+    # Include the most recent confirmed payout as a control where possible.
+    # A day with no corporate actions can have no rows even in a complete report.
+    last = days[-1]
+    anchors = {key: event for key, event in existing.items()
+               if key[1] <= old and event["amountStatus"] == "確定"
+               and (scope is None or key[0] in scope)
+               and (Day.fromisoformat(last) - Day.fromisoformat(key[1])).days <= 31}
+    first = max((key[1] for key in anchors), default=days[0])
+    start, end = first.replace("-", ""), last.replace("-", "")
+    url = RESULTS + start + "&endDate=" + end
+    result = _get(session, url)
+    cols, rows = _table(result, "除權除息計算結果")
+    _require(result.get("strDate", result.get("startDate")) == start and result.get("endDate") == end
+             and "除權除息計算結果" in result.get("title", ""), "除權息結果期間不符")
+    _require(cols[:7] == ["資料日期", "股票代號", "股票名稱", "除權息前收盤價",
+                          "除權息參考價", "權值+息值", "權/息"], "除權息結果欄位異常")
+    seen, actual = set(), {}
+    counts = {day: 0 for day in days}
+    for row in rows:
+        when, code, name = _date(row[0]), row[1].strip(), row[2].strip()
+        _require(first <= when <= last and (when <= old or when in counts), "除權息結果日期異常")
+        _require(re.fullmatch(r"[0-9A-Z]{4,8}", code) and name, "除權息結果代號或名稱異常")
+        key = code, when
+        _require(key not in seen, "除權息結果重複")
+        seen.add(key)
+        if when > old:
+            counts[when] += 1
+        if not code.startswith("00") or (when <= old and key not in anchors):
+            continue
+        _require(ETF.fullmatch(code) and row[6].strip() == "息", code + " 除權息類別待核")
+        actual[key] = _payout(code, name, when, row[5], url, "證交所除權除息計算結果表")
+    for key, prior in anchors.items():
+        if key[1] == first:
+            _require(key in actual and actual[key]["amount"] == prior["amount"], "除息歷史對照不符")
+    events = [r for key, r in actual.items() if key[1] > old]
+    return events, dict(url=url, after=old, fromDate=first, through=last, rowsByDay=counts)
+
+
+def _dividends(session, old, target, days, existing, scope):
     notice = _get(session, DIV)
     _require(isinstance(notice, list) and notice, "除息預告空白")
     selected, seen, etf_dates = [], set(), []
@@ -123,17 +172,19 @@ def _dividends(session, old, target, days, existing):
         if not old < when <= target:
             continue
         _require(when in days and row["Exdividend"] == "息", "除息日或權息別待核")
-        amt = Decimal(str(row["CashDividend"]).strip())
-        _require(amt.is_finite() and 0 < amt <= 1000000, code + " 金額未公告")
-        selected.append(dict(code=code, name=row["Name"].strip(), date=when, payDate=None,
-                             amount=float(amt), amountStatus="確定", partsStatus="未知", parts=None,
-                             source=DIV, sourceName="證交所除權除息預告表"))
-    _require(etf_dates and min(etf_dates) <= days[0] and max(etf_dates) > target, "除息預告涵蓋不足")
+        selected.append(_payout(code, row["Name"], when, row["CashDividend"], DIV, "證交所除權除息預告表"))
+    backup = None
+    if not etf_dates or min(etf_dates) > days[0] or max(etf_dates) <= target:
+        notices = selected
+        selected, backup = _result_dividends(session, days, old, existing, scope)
+        results = {(r["code"], r["date"]): r["amount"] for r in selected}
+        _require(all(results.get((r["code"], r["date"])) == r["amount"] for r in notices),
+                 "除息預告與計算結果不符")
     keyed = {(r["code"], r["date"]): r for r in selected}
     for key, event in existing.items():
         if old < key[1] <= target:
             _require(key in keyed and event["amount"] == keyed[key]["amount"], "既存公告與新資料不符")
-    return selected
+    return selected, backup
 
 
 def _check_market(session, days, events, scope=None):
@@ -241,9 +292,9 @@ def sync_events(session, evidence, date, listed_codes=None):
         days, refs = _sessions(session, old, target)
         table = {(r["code"], r["date"]): r for r in evidence["events"]}
         _require(len(table) == len(evidence["events"]), "原始公告重複")
-        events = _dividends(session, old, target, days, table)
-        n_splits,split_source,split_date = _splits(session, old, target, refs)
         scope = set(listed_codes) if listed_codes is not None else None
+        events,backup = _dividends(session, old, target, days, table, scope)
+        n_splits,split_source,split_date = _splits(session, old, target, refs)
         market_refs = _check_market(session, days, events,scope)
         for row in events:
             k = row["code"], row["date"]
@@ -252,6 +303,8 @@ def sync_events(session, evidence, date, listed_codes=None):
         audit = {"after": old, "through": target, "sessions": days, "calendar": refs, "market": market_refs,
                  "dividends": DIV, "dividendCount": len(events), "split": split_source, "splitRows": n_splits,
                  "splitObserved": split_date}
+        if backup is not None:
+            audit["dividendResults"] = backup
         updated = dict(events=sorted(table.values(), key=lambda e: e["date"], reverse=True),
                        dates=dates + days, through=target, eventChecks=[*evidence.get("eventChecks", []), audit])
         if scope is not None:

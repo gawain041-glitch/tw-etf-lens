@@ -4,15 +4,23 @@ import event_sync,update_data
 def dump(tag,doc):
     s=json.dumps(doc,separators=(',',':'),ensure_ascii=True)
     for i in range(0,len(s),2400): print('OUT '+tag+' '+s[i:i+2400])
+s=json.loads(Path('data/snapshot.json').read_text('utf-8'))
+e=json.loads(Path('data/research.json').read_text('utf-8'))
+scope={k for k,f in s['funds'].items() if f.get('market')=='上市'}
+result=event_sync.sync_events(update_data.make_session(),e,s['rankingDate'],scope)
+print('EVENT-STATUS',result)
+if result['updated']: 
+    dump('events',dict(dates=e['dates'],through=e['through'],eventChecks=e.get('eventChecks',[]),eventScope=e.get('eventScope',{}),events=[r for r in e['events'] if r['date']>'2026-12-24']))
 
-for d in ['20261223','20261228','20261229','20261230','20261231','combined']:
+from datetime import date
+try:
+    rows=event_sync._get(update_data.make_session(),event_sync.DIV)
+    print('SPAN',sorted(set(r['Date'] for r in rows if r['Code'].startswith("00"))))
+except Exception as error:
+    print('STATUS',str(error)[:120])
+for partial in ['rwd/zh/exRight/TWT49U?response=json&strDate=', 'exchangeReport/TWT49U?response=json&strDate=','exchangeReport/TWT49U?response=json&startDate=']:
+    u='https://www.twse.com.tw/'+partial+'20261223&endDate=20261231'
     try:
-        url='https://www.twse.com.tw/rwd/zh/exRight/TWT49U?response=json&startDate='+('20261223' if d=='combined' else d)+'&endDate='+('20261231' if d=='combined' else d)
-        r=requests.get(url,timeout=15)
-        r.encoding='utf-8'
-        print("RIGHT",d,r.text[:590],r.text[-100:])
-    except Exception as err:print('RIGHT',d,str(err)[:50])
-for script,file in [('peer_prices','peer-prices')]:
-    subprocess.run([sys.executable,'-B','scripts/'+script+'.py'])
-    p=Path('data/'+file+'.json')
-    if p.exists():dump(file,json.loads(p.read_text('utf-8')))
+        r=requests.get(u,timeout=12);r.encoding='utf-8'
+        print('OTHER',partial,r.text[:310],r.text[-120:])
+    except Exception as ex:print('OTHER',partial,str(ex)[:50])
