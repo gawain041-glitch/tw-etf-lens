@@ -1204,7 +1204,7 @@ function renderUniverseView() {
   $("issuerSummaryBody").innerHTML = issuers
     .map((row) => {
       const selected = state.universeIssuerFilter === row.issuer;
-      const barW = row.marketSharePct==null?0:Math.min(100, Math.max(2, row.marketSharePct));
+      const barW = row.marketSharePct==null?0:Math.min(100, Math.max(0, row.marketSharePct));
       return `<tr class="clickable-row ${selected ? "is-selected-row" : ""}" data-select-issuer="${escapeHtml(row.issuer)}">
         <td><strong>${escapeHtml(row.issuer)}</strong></td>
         <td class="num">${row.fundCount}／${row.collectedCount} 檔 <span class="muted">(${row.passiveCount}被 / ${row.activeCount}主)</span></td>
@@ -1213,8 +1213,8 @@ function renderUniverseView() {
         <td class="num ${signClass(row.netFlowYi)}">${fmtSignedAum(row.netFlowYi)}</td>
         <td class="num">
           <div class="overlap-cell">
-            <span class="mini-bar"><span style="width:${barW.toFixed(1)}%"></span></span>
-            <strong>${fmtPct(row.marketSharePct, 1)}</strong>
+            <span class="mini-bar"><span style="width:${barW.toFixed(3)}%"></span></span>
+            <strong>${fmtPct(row.marketSharePct, 3)}</strong>
           </div>
         </td>
         <td class="muted num">${escapeHtml(row.topFunds.join("、") || "—")}</td>

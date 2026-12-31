@@ -43,7 +43,7 @@ function summary(){
   limit+' 大盤下跌日欄為加權指數下跌當天的 ETF 平均含息漲跌幅。',
   '核對來源　'+['peer-prices','research','holders'].map(absolute).join('　')];
 }
-const fields=['績效基準日','績效截止日','期初收盤','期末收盤','現金股息合計','價格報酬 %','含息報酬 %','最大回落 %','高點日','低點日','加權指數下跌日數','下跌日 ETF 均幅 %','下跌日指數均幅 %','最近除息日','每單位配息','填息門檻','填息狀態','首次填息日','填息交易日序','已觀察交易日','快照估計淨申贖 億元','占期初估計規模 %','集保前期','集保本期','前期人數','本期人數','增減人數','人數變動 %','交叉比較待核','收盤來源索引','除息來源索引','集保來源索引'];
+const fields=['績效基準日','績效截止日','期初收盤','期末收盤','現金股息合計','價格報酬 %','含息報酬 %','最大回落 %','高點日','低點日','加權指數下跌日數','下跌日 ETF 均幅 %','下跌日指數均幅 %','最近除息日','每單位配息','填息門檻','填息狀態','首次填息日','填息交易日序','已觀察交易日','快照估計淨申贖 億元','占期初估計規模 %','集保前期','集保本期','前期受益人數','本期受益人數','受益人增減','受益人數變動 %','交叉比較待核','收盤來源索引','除息來源索引','集保來源索引'];
 function csv(code){
  if(!code)return fields;
  const r=report?.rows.find(x=>x.code===code);
@@ -69,6 +69,11 @@ function cell(r,k){
 function draw(){
  const box=$('rd-cross');
  report=window.ETFCross.compare({...source,...ctx,span,baseline});
+ const requested=first&&new URLSearchParams(location.search).get('base');
+ if(requested&&report.choices.includes(requested)){
+  baseline=requested;
+  report=window.ETFCross.compare({...source,...ctx,span,baseline});
+ }
  const {rows,w,days,priced,filled,distributed,reported,funded,conflicts,end}=report;
  const order=rows.slice();
  if(sort)order.sort((a,b)=>num(a[sort])&&num(b[sort])?(asc?1:-1)*(a[sort]-b[sort])||a.code.localeCompare(b.code):Number(num(b[sort]))-Number(num(a[sort])));

@@ -79,7 +79,7 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
       const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#rd-tools [data-act="'+act+'"]').click()]);
       const body=require('node:fs').readFileSync(await download.path(),'utf8');
       assert(body.includes('00905')&&body.includes('00912')&&body.includes('data/history/'));
-      assert(body.includes('含息報酬')&&body.includes('受益人')&&body.includes('peer-prices.json'));
+      for(const label of ['含息報酬','受益人','peer-prices.json'])assert(body.includes(label),act+' 缺少 '+label);
       if(index.latest==='2026-12-31')assert(body.includes('-96')&&body.includes('2026-12-24'));
     }
     await page.locator('[data-period="30"]').click();
@@ -116,6 +116,7 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
       assert.equal(await page.locator('#issuerSummaryBody tr').count(),22);
     }
     await page.click('#issuerSnapshotMode');
+    if(index.latest==='2026-12-31')assert((await page.innerText('#issuerSummaryBody')).includes('0.233%'));
     assert.equal(await page.innerText('#issuerShareMeta'),observed);
     console.log('Issuer modes',width,observed,announced);
     assert.deepEqual(errors,[]);
