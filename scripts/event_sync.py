@@ -8,6 +8,7 @@ API = "https://openapi.twse.com.tw/v1/exchangeReport/"
 RWD = "https://www.twse.com.tw/rwd/zh/"
 CAL = RWD + "afterTrading/FMTQIK?response=json"
 DIV = API + "TWT48U_ALL"
+PAID = RWD + "exRight/TWT49U?response=json"
 SPLIT = RWD + "split/TWTC9U?response=json"
 SPLIT_WEB = "https://www.twse.com.tw/zh/ETFortune/split"
 MARKET = RWD + "afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date="
@@ -34,7 +35,7 @@ def _get(session, url):
 
 
 def _table(obj, label):
-    _require(isinstance(obj, dict) and obj.get("stat") == "OK", label + "無法核對")
+    _require(isinstance(obj, dict) and str(obj.get("stat")).upper() == "OK", label + "無法核對")
     fields, data = obj["fields"], obj["data"]
     _require(isinstance(fields, list) and isinstance(data, list) and data, label + "空表")
     _require(int(obj.get("total", len(data))) == len(data), label + "清單截斷")
@@ -70,19 +71,46 @@ def _sessions(session, old, target):
         if cursor.year not in holidays:
             url = RWD + "holidaySchedule/holidaySchedule?response=json&date=" + str(cursor.year) + "0101"
             cols, rows = _table(_get(session, url), "休市表")
-            idx = cols.index("日期")
-            holidays[cursor.year] = {_date(row[idx]) for row in rows if "休市" in "".join(row) and "開始交易" not in "".join(row)}
+            when, name = cols.index("日期"), cols.index("名稱")
+            # The table lists closures, plus sessions named 最後交易日 or 開始交易日.
+            holidays[cursor.year] = {_date(row[when]) for row in rows if "交易日" not in row[name]}
             sources.append(url)
         _require(cursor.isoformat() in holidays[cursor.year], "缺交易日 " + cursor.isoformat())
     return add, sources
 
 
+def _past_dividends(session, first, target):
+    """Ex-dividend results stay available after the short notice list has dropped them."""
+    # A month of context keeps an ordinary quiet week from looking like a broken report.
+    start = (Day.fromisoformat(first) - timedelta(days=30)).isoformat()
+    url = PAID + "&startDate=" + start.replace("-", "") + "&endDate=" + target.replace("-", "")
+    payload = _get(session, url)
+    cols, rows = _table(payload, "除權息結果")
+    _require(_date(payload["strDate"]) == start and _date(payload["endDate"]) == target, "除權息結果期間不符")
+    day, code, name, amount, kind = (cols.index(c) for c in ("資料日期", "股票代號", "股票名稱", "權值+息值", "權/息"))
+    found = {}
+    for row in rows:
+        key = row[code].strip(), _date(row[day])
+        _require(start <= key[1] <= target, "除權息結果期間不符")
+        if not key[0].startswith("00") or key[1] < first:
+            continue
+        _require(ETF.fullmatch(key[0]) and row[name].strip(), "除權息結果異常")
+        _require(key not in found and row[kind].strip() == "息", key[0] + " 除權息結果待核")
+        amt = Decimal(row[amount].strip())
+        _require(amt.is_finite() and 0 < amt <= 1000000, key[0] + " 除息金額異常")
+        found[key] = dict(code=key[0], name=row[name].strip(), date=key[1], payDate=None,
+                          amount=float(amt), amountStatus="確定", partsStatus="未知", parts=None,
+                          source=url, sourceName="證交所除權除息計算結果表")
+    return found, url
+
+
 def _dividends(session, old, target, days, existing):
     notice = _get(session, DIV)
     _require(isinstance(notice, list) and notice, "除息預告空白")
-    selected, seen, etf_dates = [], set(), []
+    selected, seen, notice_dates = [], set(), []
     for row in notice:
         when = _date(row["Date"])
+        notice_dates.append(when)
         code = row["Code"].strip()
         _require(re.fullmatch(r"[0-9A-Z]{4,8}", code), "證券代號異常")
         if not code.startswith("00"):
@@ -91,7 +119,6 @@ def _dividends(session, old, target, days, existing):
         key = code, when
         _require(key not in seen, "重複除息預告")
         seen.add(key)
-        etf_dates.append(when)
         if not old < when <= target:
             continue
         _require(when in days and row["Exdividend"] == "息", "除息日或權息別待核")
@@ -100,12 +127,17 @@ def _dividends(session, old, target, days, existing):
         selected.append(dict(code=code, name=row["Name"].strip(), date=when, payDate=None,
                              amount=float(amt), amountStatus="確定", partsStatus="未知", parts=None,
                              source=DIV, sourceName="證交所除權除息預告表"))
-    _require(etf_dates and min(etf_dates) <= days[0] and max(etf_dates) > target, "除息預告涵蓋不足")
+    _require(max(notice_dates) > target, "除息預告涵蓋不足")
     keyed = {(r["code"], r["date"]): r for r in selected}
+    past_url = None
+    if min(notice_dates) > days[0]:
+        past, past_url = _past_dividends(session, days[0], target)
+        _require(all(past.get(k, r)["amount"] == r["amount"] for k, r in keyed.items()), "除息預告與結果不符")
+        keyed = {**past, **keyed}
     for key, event in existing.items():
         if old < key[1] <= target:
             _require(key in keyed and event["amount"] == keyed[key]["amount"], "既存公告與新資料不符")
-    return selected
+    return list(keyed.values()), past_url
 
 
 def _check_market(session, days, events, scope=None):
@@ -208,7 +240,7 @@ def sync_events(session, evidence, date, listed_codes=None):
         days, refs = _sessions(session, old, target)
         table = {(r["code"], r["date"]): r for r in evidence["events"]}
         _require(len(table) == len(evidence["events"]), "原始公告重複")
-        events = _dividends(session, old, target, days, table)
+        events, past_url = _dividends(session, old, target, days, table)
         n_splits,split_source = _splits(session, old, target)
         scope = set(listed_codes) if listed_codes is not None else None
         market_refs = _check_market(session, days, events,scope)
@@ -218,6 +250,8 @@ def sync_events(session, evidence, date, listed_codes=None):
                 table[k] = row
         audit = {"after": old, "through": target, "sessions": days, "calendar": refs, "market": market_refs,
                  "dividends": DIV, "dividendCount": len(events), "split": split_source, "splitRows": n_splits}
+        if past_url:
+            audit["dividendResults"] = past_url
         updated = dict(events=sorted(table.values(), key=lambda e: e["date"], reverse=True),
                        dates=dates + days, through=target, eventChecks=[*evidence.get("eventChecks", []), audit])
         if scope is not None:
