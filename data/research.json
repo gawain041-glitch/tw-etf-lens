@@ -1606,6 +1606,46 @@
       "change": 0,
       "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
       "note": "元大申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "0050",
+      "date": "2026-12-31",
+      "units": 27124000000,
+      "aum": 2465754775616,
+      "nav": 90.91,
+      "change": -45000000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0050",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-31",
+      "units": 16107534000,
+      "aum": 730057181537,
+      "nav": 45.32,
+      "change": 13500000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0056",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "00713",
+      "date": "2026-12-31",
+      "units": 1708512000,
+      "aum": 99822868574,
+      "nav": 58.43,
+      "change": 1000000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00713",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "00919",
+      "date": "2026-12-31",
+      "units": 21694135000,
+      "aum": 565993784037,
+      "nav": 26.09,
+      "change": 4000000,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/195/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
     }
   ],
   "dates": [
