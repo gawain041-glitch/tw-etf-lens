@@ -7,6 +7,14 @@ import re
 from event_sync import CAL, _closures, _date, _get, _require, _table
 
 RESEARCH = Path(__file__).resolve().parents[1] / "data" / "research.json"
+# Unscheduled typhoon closure, independently corroborated by the absence of
+# turnover in the exchange monthly report. Do not infer other special closures.
+SPECIAL = {
+    "2026-10-23": (
+        "https://www.cna.com.tw/news/afe/202610220388.aspx",
+        "https://wwwc.twse.com.tw/zh/announcement/announcement/detail.html?233B3393D1E411F19A80005056BE3760=",
+    ),
+}
 
 
 def _check_archive(dates):
@@ -33,6 +41,7 @@ def calendar(session, end, count=90):
     def add_year(year):
         holidays, url = _closures(session, year)
         closed.update(holidays)
+        closed.update(d for d in SPECIAL if d.startswith(str(year) + "-"))
         refs.append(url)
 
     for year in range(start.year, last.year+1):
@@ -50,6 +59,9 @@ def calendar(session, end, count=90):
                 add_year(baseline.year)
             start = baseline
     expected = []
+    for date, urls in SPECIAL.items():
+        if start.isoformat() <= date <= end:
+            refs.extend(urls)
     day = start
     while day <= last:
         if traded(day):

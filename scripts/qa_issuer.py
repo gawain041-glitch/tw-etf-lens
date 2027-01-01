@@ -39,3 +39,12 @@ for d in reversed(c['dates']):
         time.sleep(1.05)
 dump('ft90',out)
 print('VERIFY',len(out))
+
+week=[]
+for day,posted in [('2026-12-24','2026-12-28'),('2026-12-28','2026-12-29'),('2026-12-29','2026-12-30')]:
+    for code in pcf_tw.YUANTA:
+        if code in ('0050','0056','00713'):continue
+        try:week.append(pcf_tw.fetch_previous(session,code,day,posted))
+        except Exception as ex:print('MGAP',code,day,str(ex)[:80])
+        time.sleep(.9)
+dump('week',week)
