@@ -20,19 +20,22 @@ def html(url,brief=False):
         for m in list(re.finditer(r'申購買回清單|\bpcf\b|(?:get|load)(?:etf|holdings)',r.text,re.I))[:8]:print("TAG",' '.join(r.text[max(0,m.start()-95):m.start()+120].split()))
     return doc,r
 
-import issuer_sync,update_data,taishin
+import ftft,issuer_calendar,pcf_tw
 e=json.loads(Path('data/research.json').read_text())
-s=json.loads(Path('data/snapshot.json').read_text())
-p=json.loads(Path('data/peer-prices.json').read_text())
-d=s['rankingDate']
-prices={c:v[d] for c,v in p['prices'].items() if d in v}
-result=issuer_sync.sync_issuers(update_data.make_session(),e,d,prices,p['sources'][d],funds=s['funds'])
-print('RESULT',result)
-dump('incoming',[x for x in e['facts'] if x['date']>=e['dates'][-2]])
-for url in ['https://www.tsit.com.tw/ETF/Home/Pcf/00936','https://www.tsit.com.tw/ETF/Home/Pcf/00936?FundType=ALL&DataDate=2027%2F01%2F04']:
-    try:
-        doc,r=html(url,True)
-        t=''.join(doc.stripped_strings)
-        print('TSN',re.findall('.{10}每基數實際申購總價金',t),[(a.get('name'),a.get('value','')[:17]) for a in doc.select('input') if 'date' in str(a.get('name','')).lower()][:5])
-    except Exception as exc:print("FAIL",str(exc)[:100])
-    time.sleep(.9)
+c=issuer_calendar.calendar(session,e["through"],90)
+dump('calendar',c)
+assert c['dates'][-len(e['dates']):]==e['dates']
+out=[]
+for d in reversed(c['dates']):
+    if d in e['dates']:continue
+    for code in ftft.CODES:
+        try:
+            out.append(ftft.fetch(session,code,d))
+        except Exception as exc:
+            print('GAP',code,d,str(exc)[:85])
+            if getattr(getattr(exc,'response',None),'status_code',0) in (401,403,429) or isinstance(exc,requests.ConnectionError):
+                dump('early',out)
+                sys.exit(1)
+        time.sleep(1.05)
+dump('ft90',out)
+print('VERIFY',len(out))
