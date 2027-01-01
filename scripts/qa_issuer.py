@@ -20,17 +20,13 @@ def html(url,brief=False):
         for m in list(re.finditer(r'申購買回清單|\bpcf\b|(?:get|load)(?:etf|holdings)',r.text,re.I))[:8]:print("TAG",' '.join(r.text[max(0,m.start()-95):m.start()+120].split()))
     return doc,r
 
-import pcf_tw
-ev=json.loads(Path('data/research.json').read_text())
-past=[]
-for code in pcf_tw.YUANTA:
-    try:past.append(pcf_tw.fetch_previous(session,code,'2026-12-30','2026-12-31'))
-    except Exception as ex:print("FAIL",code,str(ex)[:110])
-    time.sleep(.85)
-dump('past',past)
-
-doc,r=html("https://www.capitalfund.com.tw/etf/product/detail/195/buyback",True)
-print('DATE',[(t.get('name'),t.get('id'),str(t.get('value'))[:38]) for t in doc.select('input,select') if t.get('id') or t.get('name')][-25:])
-print('LINK',[s['src'][:110] for s in doc.select("script[src]") if 'etf' in s['src'].lower()][-10:])
-for m in list(re.finditer('查詢日期|下載資料|buybackDate',r.text))[-4:]:
-    print("FORM",' '.join(r.text[m.start()-50:m.start()+470].split())[:440])
+import taishin
+out=[]
+for code in taishin.CODES:
+    for day,posted in [('2026-12-31',None),('2026-12-30','2026-12-31')]:
+        try:
+            row=taishin.fetch(session,code,day,posted)
+            out.append(row)
+        except Exception as e:print('FAIL',code,day,str(e)[:120])
+        time.sleep(.9)
+dump('ts',out)
