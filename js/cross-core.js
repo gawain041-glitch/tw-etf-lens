@@ -36,30 +36,42 @@ function flows(code,days,snaps,verified){
  return {flow:flow/1e8,rate:flow*100/open,flowNote:conflicts.length?'列報增減與快照差額不符 '+conflicts.join('、'):''};
 }
 function performance(code,days,p,e,verified){
- const fail=priceNote=>({priceNote,fill:'待核'});
+ const endpoints={};
+ const fail=priceNote=>({...endpoints,priceNote,fill:'待核'});
  if(!verified)return fail('除息或分割涵蓋不足');
+ const closes=days.map(d=>p?.prices?.[code]?.[d]);
+ const initial=closes[0],final=closes.at(-1);
+ // A non-cash action may make the two unadjusted prices incomparable.
+ for(const day of days.slice(1)){
+  const flag=p?.flags?.[code]?.[day];
+  if(flag&&!['X','除息'].includes(flag))return fail(day+' 除權或分割標記待核');
+ }
+ if(pos(initial)&&pos(final))Object.assign(endpoints,{initial,final,price:(final/initial-1)*100});
+ if(!Array.isArray(e.events))return fail('缺除息紀錄');
  const relevant=e.events.filter(x=>x.code===code&&x.date>days[0]&&x.date<=days.at(-1));
  const events=new Map(relevant.map(x=>[x.date,x]));
  if(events.size!==relevant.length||relevant.some(x=>!days.includes(x.date)||x.amountStatus!=='確定'||!pos(x.amount)))
   return fail('除息日期、金額或重複事件待核');
- const closes=days.map(d=>p?.prices?.[code]?.[d]);
  const missing=closes.findIndex(v=>!pos(v));
  if(missing!==-1)return fail(days[missing]+' 缺收盤');
- let cash=0,peak=closes[0],drawdown=0,peakIndex=0,trough=0,from=0,last=0;
+ let cash=0,growth=1,peak=initial,drawdown=0,peakIndex=0,trough=0,from=0,last=0;
  let bear=0,market=0,n=0,benchmark=true;
  for(let i=1;i<days.length;i++){
   const day=days[i],ev=events.get(day),flag=p.flags?.[code]?.[day];
-  if((flag&&!['X','除息'].includes(flag))||!!flag!==!!ev)return fail(day+' 除息標記待核');
+  if(!!flag!==!!ev)return fail(day+' 除息標記待核');
   if(ev){cash+=ev.amount;last=i}
+  // Reinvest on the ex-date at the closing price. Keep cash drawdown independent.
+  const factor=(closes[i]+(ev?.amount||0))/closes[i-1];
+  growth*=factor;
   const level=closes[i]+cash;
   if(level>peak){peak=level;peakIndex=i}
   if(level/peak-1<drawdown){drawdown=level/peak-1;trough=i;from=peakIndex}
   const a=p.taiex?.[days[i-1]],b=p.taiex?.[day];
   if(!pos(a)||!pos(b))benchmark=false;
-  else if(b<a){n++;market+=b/a-1;bear+=(closes[i]+(ev?.amount||0))/closes[i-1]-1}
+  else if(b<a){n++;market+=b/a-1;bear+=factor-1}
  }
- const out={initial:closes[0],final:closes.at(-1),cash,price:(closes.at(-1)/closes[0]-1)*100,
-  total:((closes.at(-1)+cash)/closes[0]-1)*100,drawdown:drawdown*100,
+ const out={...endpoints,cash,yieldPct:cash*100/initial,distributions:events.size,
+  total:events.size?(growth-1)*100:endpoints.price,cashReturn:((final+cash)/initial-1)*100,drawdown:drawdown*100,
   peak:days[from],trough:days[trough],fill:events.size?'待核':e.events.some(x=>x.code===code&&x.date===days[0])?'基準日除息，未計':'期內未除息'};
  if(benchmark&&n)Object.assign(out,{n,bear:bear*100/n,market:market*100/n});
  if(last){

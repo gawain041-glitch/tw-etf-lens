@@ -7,7 +7,10 @@ const d=F.prepare(snap,e), real=F.selectRows(d,'issuer'), observation=F.selectRo
 const day=(code,mode=real,from='2026-12-22')=>F.period(mode,d.days,from,'2026-12-22').find(x=>x.code===code);
 const near=(v,x)=>assert(Math.abs(v-x)<1e-7,v+' != '+x);
 test('投信占比採全期相同樣本，兩期均合計百分之百，缺值不視為零',()=>{
- const p=F.period(real,d.days,'2026-12-22','2026-12-22'),{base,companies}=F.companyShare(p);
+ const complete=F.period(real,d.days,'2026-12-22','2026-12-22');
+ assert.equal(F.companyShare(complete).base.count,5);
+ const missing=real.map(r=>r.code==='00961'&&r.date==='2026-12-22'?{...r,units:null,nav:null,aum:null}:r);
+ const p=F.period(missing,d.days,'2026-12-22','2026-12-22'),{base,companies}=F.companyShare(p);
  assert.equal(base.count,4);assert.equal(base.size,5);
  const good=companies.filter(x=>x.count);assert.equal(good.length,2);
  for(const k of ['startPct','endPct','pp'])near(good.reduce((s,x)=>s+x[k],0),k==='pp'?0:100);
@@ -20,7 +23,8 @@ test('資料日與投信值',()=>{
   F.validate(real,d.events);F.validate(observation,d.events);
   const x=day('0050');near(x.flowYi,19000000*90.53/1e8);near(x.aumDeltaYi,(2453179369896-2517025473730)/1e8);
   assert.equal(day('00919').path[0].unitsDelta,6500000);assert.equal(day('00919',observation).path[0].unitsDelta,0);
-  assert.equal(day('00961').flowYi,null);assert.equal(day('00961',observation).flowYi,0);
+  assert.equal(day('00961').flowYi,0);assert.equal(day('00961',observation).flowYi,0);
+  assert.equal(day('00961',real.filter(r=>r.code!=='00961'||r.date!=='2026-12-21')).flowYi,null);
 });
 test('累計申贖跨除息日，依前期發行單位與當日淨值獨立驗算',()=>{
  const x=day('00713',real,'2026-12-21');near(x.dividendYi,-1703012000*1.25/1e8);

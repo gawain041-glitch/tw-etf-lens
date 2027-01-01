@@ -39,9 +39,13 @@ const archive=F.prepare(snapshots,e);
 P.validateEvents(archive.events);
 const d=index.latest;
 const knownFacts=new Set(e.facts.filter(r=>r.date===d&&!r.calc).map(r=>r.code));
-const missingEvidence=['0050','0056','00713','00919'].some(c=>!knownFacts.has(c)) ||
+assert.equal(new Set(e.facts.map(r=>r.code+'/'+r.date)).size,e.facts.length,'投信同日公告重複');
+const registered=Object.keys(e.issuerFeeds||{}).filter(c=>latest.funds[c]);
+assert(registered.length>=4,'缺投信公告來源表');
+const missingEvidence=registered.some(c=>!knownFacts.has(c)) ||
   Object.values(e.quote).some(series=>!(series[d]>0));
 if(missingEvidence)assert.equal(latest.quality.status,'partial','投信清單或 ETF 收盤價缺資料');
+console.log('同日投信公告',registered.filter(c=>knownFacts.has(c)).length,'/',registered.length,'已接來源');
 const held=new Set(Object.values(latest.funds).flatMap(f=>f.stocks.map(r=>r[0])));
 assert.equal(latest.stats.uniqueStocks,held.size);
 assert.equal(latest.stats.totalFunds,Object.keys(latest.funds).length);

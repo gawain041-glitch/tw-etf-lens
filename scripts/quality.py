@@ -135,7 +135,7 @@ def health(doc,evidence):
         reasons.append('沿用先前規模或持股 '+','.join(doc['stats']['fallbackFunds']))
     if evidence.get("through")!=day:
         reasons.append('除息及分割僅核對至 '+str(evidence.get('through')))
-    missing_pcf=sorted(set(PCF)-{r['code'] for r in evidence['facts'] if r['date']==day and not r.get('calc')})
+    missing_pcf=sorted((set(PCF)&set(doc['funds']))-{r['code'] for r in evidence['facts'] if r['date']==day and not r.get('calc')})
     if missing_pcf:
         reasons.append('投信資料待核 '+','.join(missing_pcf))
     missing_prices=sorted(k for k in evidence['quote'] if not evidence['quote'][k].get(day))
@@ -204,7 +204,8 @@ def refresh(session, current, previous, today, research_path, prices, source):
     health(current,data)
     scope={code for code,f in current["funds"].items() if f["market"]=="上市"}
     events=sync_events(session,data,today,scope)
-    record=sync_issuers(session,data,today,prices,price_source=source)
+    record=sync_issuers(session,data,today,prices,price_source=source,funds=current['funds'])
+    print('Issuer backfill:',record['repaired'])
     report=health(current,data)
     report['warnings'].extend(warnings+events['warnings']+record['warnings']+current['quotes'].get('warnings',[]))
     if report['warnings']:

@@ -34,7 +34,7 @@ SNAPSHOT_PATH = ROOT_DIR / "data" / "snapshot.json"
 HISTORY_DIR = ROOT_DIR / "data" / "history"
 HISTORY_INDEX_PATH = HISTORY_DIR / "index.json"
 TOP_N = 100
-MAX_HISTORY_DAYS = 60
+MAX_HISTORY_DAYS = 96  # A 90-calendar-day change needs the close before the first session.
 REQUEST_DELAY_SEC = 0.6
 
 USER_AGENT = (

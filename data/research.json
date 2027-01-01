@@ -215,6 +215,105 @@
       "2026-12-29": 204.3,
       "2026-12-30": 205.9,
       "2026-12-31": 204.15
+    },
+    "0051": {
+      "2026-12-31": 116.45,
+      "2026-12-30": 116.75,
+      "2026-12-29": 116.55,
+      "2026-12-28": 113.35,
+      "2026-12-24": 113.65
+    },
+    "0053": {
+      "2026-12-31": 24.96,
+      "2026-12-30": 25.08,
+      "2026-12-29": 24.98,
+      "2026-12-28": 24.4,
+      "2026-12-24": 24.42
+    },
+    "0055": {
+      "2026-12-31": 38.04,
+      "2026-12-30": 38.35,
+      "2026-12-29": 38.02,
+      "2026-12-28": 37.48,
+      "2026-12-24": 37.96
+    },
+    "006203": {
+      "2026-12-31": 165.4,
+      "2026-12-30": 165.65,
+      "2026-12-29": 163.85,
+      "2026-12-28": 160.6,
+      "2026-12-24": 161.3
+    },
+    "00850": {
+      "2026-12-31": 75.45,
+      "2026-12-30": 75.85,
+      "2026-12-29": 75.35,
+      "2026-12-28": 73.5,
+      "2026-12-24": 73.65
+    },
+    "00940": {
+      "2026-12-31": 11.62,
+      "2026-12-30": 11.55,
+      "2026-12-29": 11.53,
+      "2026-12-28": 11.35,
+      "2026-12-24": 11.4
+    },
+    "00923": {
+      "2026-12-31": 32.71
+    },
+    "00927": {
+      "2026-12-31": 29.47
+    },
+    "00946": {
+      "2026-12-31": 13.52
+    },
+    "00982A": {
+      "2026-12-31": 15.84
+    },
+    "00992A": {
+      "2026-12-31": 11.6
+    },
+    "00415A": {
+      "2026-12-31": 6.49
+    },
+    "00915": {
+      "2026-12-31": 28.14
+    },
+    "00938": {
+      "2026-12-31": 23.12
+    },
+    "00952": {
+      "2026-12-31": 14.16
+    },
+    "009816": {
+      "2026-12-31": 13.3
+    },
+    "00407A": {
+      "2026-12-31": 6.88
+    },
+    "00947": {
+      "2026-12-30": 28.3,
+      "2026-12-31": 28.36
+    },
+    "00904": {
+      "2026-12-30": 31.88,
+      "2026-12-31": 31.75
+    },
+    "00416A": {
+      "2026-12-30": 7.29,
+      "2026-12-31": 7.26
+    },
+    "00936": {
+      "2026-12-30": 19.36,
+      "2026-12-31": 19.31
+    },
+    "00962": {
+      "2026-12-30": 12.52,
+      "2026-12-31": 12.65
+    },
+    "00987A": {
+      "2026-12-30": 10.91,
+      "2026-12-31": 10.85
     }
   },
   "events": [
@@ -1670,6 +1769,1706 @@
       "change": 4000000,
       "source": "https://www.capitalfund.com.tw/etf/product/detail/195/buyback",
       "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-09",
+      "units": 364327000,
+      "aum": 7615011275,
+      "nav": 20.9,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261209",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-09",
+      "units": 758511000,
+      "aum": 8874300789,
+      "nav": 11.7,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261209",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-10",
+      "units": 364327000,
+      "aum": 7690970246,
+      "nav": 21.11,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261210",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-10",
+      "units": 758011000,
+      "aum": 8968974689,
+      "nav": 11.83,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261210",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-11",
+      "units": 363827000,
+      "aum": 7236222792,
+      "nav": 19.89,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261211",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-11",
+      "units": 757511000,
+      "aum": 8687526884,
+      "nav": 11.47,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261211",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-14",
+      "units": 365327000,
+      "aum": 7282762438,
+      "nav": 19.93,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261214",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-14",
+      "units": 757511000,
+      "aum": 8704293073,
+      "nav": 11.49,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261214",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-15",
+      "units": 365327000,
+      "aum": 7086242761,
+      "nav": 19.4,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261215",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-15",
+      "units": 757011000,
+      "aum": 8605610395,
+      "nav": 11.37,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261215",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-16",
+      "units": 365327000,
+      "aum": 7269867877,
+      "nav": 19.9,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261216",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-16",
+      "units": 758511000,
+      "aum": 8820689472,
+      "nav": 11.63,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261216",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-17",
+      "units": 365327000,
+      "aum": 7599073678,
+      "nav": 20.8,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261217",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-17",
+      "units": 758011000,
+      "aum": 9016303075,
+      "nav": 11.89,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261217",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-18",
+      "units": 365327000,
+      "aum": 7581107413,
+      "nav": 20.75,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261218",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-18",
+      "units": 754511000,
+      "aum": 9020573679,
+      "nav": 11.96,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261218",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-21",
+      "units": 365327000,
+      "aum": 7804383507,
+      "nav": 21.36,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261221",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-21",
+      "units": 750511000,
+      "aum": 9158234038,
+      "nav": 12.2,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261221",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-22",
+      "units": 365327000,
+      "aum": 7615780130,
+      "nav": 20.85,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261222",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-22",
+      "units": 750511000,
+      "aum": 9205664281,
+      "nav": 12.27,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261222",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-23",
+      "units": 365327000,
+      "aum": 7317926642,
+      "nav": 20.03,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261223",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-23",
+      "units": 746511000,
+      "aum": 9078338416,
+      "nav": 12.16,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261223",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-24",
+      "units": 365327000,
+      "aum": 7450501287,
+      "nav": 20.39,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261224",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-24",
+      "units": 741511000,
+      "aum": 9158337029,
+      "nav": 12.35,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261224",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-28",
+      "units": 365327000,
+      "aum": 7413656943,
+      "nav": 20.29,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261228",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-28",
+      "units": 738511000,
+      "aum": 9121221757,
+      "nav": 12.35,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261228",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-29",
+      "units": 365327000,
+      "aum": 7633271313,
+      "nav": 20.89,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261229",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-29",
+      "units": 736511000,
+      "aum": 9186459570,
+      "nav": 12.47,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261229",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00416A",
+      "date": "2026-12-30",
+      "units": 811097000,
+      "aum": 5944564203,
+      "nav": 7.33,
+      "change": -1500000,
+      "source": "https://www.tsit.com.tw/ETF/Home/Pcf/00416A?FundType=ALL&DataDate=2026-12-31",
+      "note": "台新投信申購買回清單，實際申購價金與價金差額日期一致"
+    },
+    {
+      "code": "0051",
+      "date": "2026-12-30",
+      "units": 26500000,
+      "aum": 3073720450,
+      "nav": 115.99,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0051&DeviceId=null&FuncId=PCF/Daily&ticker=0051&date=20261231",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "0053",
+      "date": "2026-12-30",
+      "units": 279904000,
+      "aum": 7031562888,
+      "nav": 25.12,
+      "change": 9500000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0053&DeviceId=null&FuncId=PCF/Daily&ticker=0053&date=20261231",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "0055",
+      "date": "2026-12-30",
+      "units": 166654000,
+      "aum": 6386856279,
+      "nav": 38.32,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0055&DeviceId=null&FuncId=PCF/Daily&ticker=0055&date=20261231",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "0056",
+      "date": "2026-12-30",
+      "units": 16094034000,
+      "aum": 736278930207,
+      "nav": 45.75,
+      "change": 12500000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0056&DeviceId=null&FuncId=PCF/Daily&ticker=0056&date=20261231",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "006203",
+      "date": "2026-12-30",
+      "units": 10218000,
+      "aum": 1691952742,
+      "nav": 165.59,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/006203&DeviceId=null&FuncId=PCF/Daily&ticker=006203&date=20261231",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "00850",
+      "date": "2026-12-30",
+      "units": 422444000,
+      "aum": 32063394810,
+      "nav": 75.9,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00850&DeviceId=null&FuncId=PCF/Daily&ticker=00850&date=20261231",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "00904",
+      "date": "2026-12-30",
+      "units": 207112000,
+      "aum": 6591320872,
+      "nav": 31.82,
+      "change": 0,
+      "source": "https://www.tsit.com.tw/ETF/Home/Pcf/00904?FundType=ALL&DataDate=2026-12-31",
+      "note": "台新投信申購買回清單，實際申購價金與價金差額日期一致"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-30",
+      "units": 365327000,
+      "aum": 7675959353,
+      "nav": 21.01,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261230",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00936",
+      "date": "2026-12-30",
+      "units": 181797000,
+      "aum": 3529903919,
+      "nav": 19.42,
+      "change": -500000,
+      "source": "https://www.tsit.com.tw/ETF/Home/Pcf/00936?FundType=ALL&DataDate=2026-12-31",
+      "note": "台新投信申購買回清單，實際申購價金與價金差額日期一致"
+    },
+    {
+      "code": "00940",
+      "date": "2026-12-30",
+      "units": 4907865000,
+      "aum": 56913336755,
+      "nav": 11.6,
+      "change": -1500000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00940&DeviceId=null&FuncId=PCF/Daily&ticker=00940&date=20261231",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-31"
+    },
+    {
+      "code": "00947",
+      "date": "2026-12-30",
+      "units": 442864000,
+      "aum": 12540198635,
+      "nav": 28.32,
+      "change": -2000000,
+      "source": "https://www.tsit.com.tw/ETF/Home/Pcf/00947?FundType=ALL&DataDate=2026-12-31",
+      "note": "台新投信申購買回清單，實際申購價金與價金差額日期一致"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-30",
+      "units": 733511000,
+      "aum": 9136028705,
+      "nav": 12.46,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261230",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00962",
+      "date": "2026-12-30",
+      "units": 196920000,
+      "aum": 2482875316,
+      "nav": 12.61,
+      "change": 0,
+      "source": "https://www.tsit.com.tw/ETF/Home/Pcf/00962?FundType=ALL&DataDate=2026-12-31",
+      "note": "台新投信申購買回清單，實際申購價金與價金差額日期一致"
+    },
+    {
+      "code": "00987A",
+      "date": "2026-12-30",
+      "units": 156143000,
+      "aum": 1713502145,
+      "nav": 10.97,
+      "change": 0,
+      "source": "https://www.tsit.com.tw/ETF/Home/Pcf/00987A?FundType=ALL&DataDate=2026-12-31",
+      "note": "台新投信申購買回清單，實際申購價金與價金差額日期一致"
+    },
+    {
+      "code": "00407A",
+      "date": "2026-12-31",
+      "units": 2627239000,
+      "aum": 18119025785,
+      "nav": 6.9,
+      "change": null,
+      "source": "https://www.kgifund.com.tw/Fund/Detail?fundID=J024",
+      "note": "凱基投信持股比重表，依基金資產欄日期，未列單位數增減"
+    },
+    {
+      "code": "00415A",
+      "date": "2026-12-31",
+      "units": 1594190000,
+      "aum": 10360783280,
+      "nav": 6.5,
+      "change": -500000,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/504/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "0051",
+      "date": "2026-12-31",
+      "units": 26500000,
+      "aum": 3078813907,
+      "nav": 116.18,
+      "change": 0,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0051",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "0053",
+      "date": "2026-12-31",
+      "units": 279904000,
+      "aum": 6987348926,
+      "nav": 24.96,
+      "change": 0,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0053",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "0055",
+      "date": "2026-12-31",
+      "units": 167154000,
+      "aum": 6338139783,
+      "nav": 37.92,
+      "change": 500000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/0055",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "006203",
+      "date": "2026-12-31",
+      "units": 10218000,
+      "aum": 1679243722,
+      "nav": 164.34,
+      "change": 0,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/006203",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "00850",
+      "date": "2026-12-31",
+      "units": 422444000,
+      "aum": 31902824836,
+      "nav": 75.52,
+      "change": 0,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00850",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-31",
+      "units": 365327000,
+      "aum": 7630442931,
+      "nav": 20.89,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261231",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00915",
+      "date": "2026-12-31",
+      "units": 479983000,
+      "aum": 13550030619,
+      "nav": 28.23,
+      "change": null,
+      "source": "https://www.kgifund.com.tw/Fund/Detail?fundID=J015",
+      "note": "凱基投信持股比重表，依基金資產欄日期，未列單位數增減"
+    },
+    {
+      "code": "00923",
+      "date": "2026-12-31",
+      "units": 992423000,
+      "aum": 32513679520,
+      "nav": 32.76,
+      "change": 0,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/365/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "00927",
+      "date": "2026-12-31",
+      "units": 2370397000,
+      "aum": 69708195607,
+      "nav": 29.41,
+      "change": 0,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/366/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "00938",
+      "date": "2026-12-31",
+      "units": 115516000,
+      "aum": 2676830199,
+      "nav": 23.17,
+      "change": null,
+      "source": "https://www.kgifund.com.tw/Fund/Detail?fundID=J017",
+      "note": "凱基投信持股比重表，依基金資產欄日期，未列單位數增減"
+    },
+    {
+      "code": "00940",
+      "date": "2026-12-31",
+      "units": 4904365000,
+      "aum": 57295021161,
+      "nav": 11.68,
+      "change": -3500000,
+      "source": "https://www.yuantaetfs.com/tradeInfo/pcf/00940",
+      "note": "元大申購買回清單，按淨值日歸屬，公告日 2027-01-04"
+    },
+    {
+      "code": "00946",
+      "date": "2026-12-31",
+      "units": 380746000,
+      "aum": 5153601113,
+      "nav": 13.54,
+      "change": 0,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/388/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "00952",
+      "date": "2026-12-31",
+      "units": 248775000,
+      "aum": 3533917112,
+      "nav": 14.21,
+      "change": null,
+      "source": "https://www.kgifund.com.tw/Fund/Detail?fundID=J020",
+      "note": "凱基投信持股比重表，依基金資產欄日期，未列單位數增減"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-31",
+      "units": 732011000,
+      "aum": 9096958718,
+      "nav": 12.43,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261231",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "009816",
+      "date": "2026-12-31",
+      "units": 16436844000,
+      "aum": 218561208152,
+      "nav": 13.3,
+      "change": null,
+      "source": "https://www.kgifund.com.tw/Fund/Detail?fundID=J023",
+      "note": "凱基投信持股比重表，依基金資產欄日期，未列單位數增減"
+    },
+    {
+      "code": "00982A",
+      "date": "2026-12-31",
+      "units": 2471436000,
+      "aum": 39215544731,
+      "nav": 15.87,
+      "change": 0,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/399/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "00992A",
+      "date": "2026-12-31",
+      "units": 3250955000,
+      "aum": 37688400853,
+      "nav": 11.59,
+      "change": 0,
+      "source": "https://www.capitalfund.com.tw/etf/product/detail/500/buyback",
+      "note": "群益投信申購買回清單，兩項每基數申購價金日期一致"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-02",
+      "units": 359827000,
+      "aum": 10099844920,
+      "nav": 28.07,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261002",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-02",
+      "units": 1157011000,
+      "aum": 15301537373,
+      "nav": 13.23,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261002",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-05",
+      "units": 359327000,
+      "aum": 10349708990,
+      "nav": 28.8,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261005",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-05",
+      "units": 1128511000,
+      "aum": 14930487385,
+      "nav": 13.23,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261005",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-06",
+      "units": 358827000,
+      "aum": 10339025200,
+      "nav": 28.81,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261006",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-06",
+      "units": 1097511000,
+      "aum": 14556622192,
+      "nav": 13.26,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261006",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-07",
+      "units": 356827000,
+      "aum": 10233788551,
+      "nav": 28.68,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261007",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-07",
+      "units": 1072011000,
+      "aum": 14239189047,
+      "nav": 13.28,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261007",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-08",
+      "units": 356827000,
+      "aum": 10155674870,
+      "nav": 28.46,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261008",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-08",
+      "units": 1055511000,
+      "aum": 14002635017,
+      "nav": 13.27,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261008",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-12",
+      "units": 356827000,
+      "aum": 10129185263,
+      "nav": 28.39,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261012",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-12",
+      "units": 1032511000,
+      "aum": 13855602874,
+      "nav": 13.42,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261012",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-13",
+      "units": 356827000,
+      "aum": 9852592654,
+      "nav": 27.61,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261013",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-13",
+      "units": 1005511000,
+      "aum": 13558738942,
+      "nav": 13.48,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261013",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-14",
+      "units": 356827000,
+      "aum": 9900480541,
+      "nav": 27.75,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261014",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-14",
+      "units": 969011000,
+      "aum": 13194900335,
+      "nav": 13.62,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261014",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-15",
+      "units": 356827000,
+      "aum": 9479220500,
+      "nav": 26.57,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261015",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-15",
+      "units": 951511000,
+      "aum": 12930100613,
+      "nav": 13.59,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261015",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-16",
+      "units": 356827000,
+      "aum": 9535787895,
+      "nav": 26.72,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261016",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-16",
+      "units": 929011000,
+      "aum": 12789180085,
+      "nav": 13.77,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261016",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-19",
+      "units": 358327000,
+      "aum": 9267352189,
+      "nav": 25.86,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261019",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-19",
+      "units": 913011000,
+      "aum": 12351739141,
+      "nav": 13.53,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261019",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-20",
+      "units": 359327000,
+      "aum": 9146605190,
+      "nav": 25.45,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261020",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-20",
+      "units": 898511000,
+      "aum": 12169138225,
+      "nav": 13.54,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261020",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-21",
+      "units": 359327000,
+      "aum": 9300414543,
+      "nav": 25.88,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261021",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-21",
+      "units": 884011000,
+      "aum": 12056514267,
+      "nav": 13.64,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261021",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-22",
+      "units": 359327000,
+      "aum": 9108505588,
+      "nav": 25.35,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261022",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-22",
+      "units": 873011000,
+      "aum": 11863091483,
+      "nav": 13.59,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261022",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-27",
+      "units": 359327000,
+      "aum": 9101714686,
+      "nav": 25.33,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261027",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-27",
+      "units": 863511000,
+      "aum": 11857124673,
+      "nav": 13.73,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261027",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-28",
+      "units": 359327000,
+      "aum": 9353456649,
+      "nav": 26.03,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261028",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-28",
+      "units": 846011000,
+      "aum": 11562468800,
+      "nav": 13.67,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261028",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-29",
+      "units": 359327000,
+      "aum": 9196867656,
+      "nav": 25.59,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261029",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-29",
+      "units": 838511000,
+      "aum": 11387386254,
+      "nav": 13.58,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261029",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-10-30",
+      "units": 359827000,
+      "aum": 8945373381,
+      "nav": 24.86,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261030",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-10-30",
+      "units": 831511000,
+      "aum": 11189044107,
+      "nav": 13.46,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261030",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-02",
+      "units": 360827000,
+      "aum": 8937699155,
+      "nav": 24.77,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261102",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-02",
+      "units": 830011000,
+      "aum": 11099295862,
+      "nav": 13.37,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261102",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-03",
+      "units": 360827000,
+      "aum": 8540433939,
+      "nav": 23.67,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261103",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-03",
+      "units": 822511000,
+      "aum": 10787228646,
+      "nav": 13.11,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261103",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-04",
+      "units": 361327000,
+      "aum": 8496091503,
+      "nav": 23.51,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261104",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-04",
+      "units": 822011000,
+      "aum": 10685319350,
+      "nav": 13,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261104",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-05",
+      "units": 361827000,
+      "aum": 8166485804,
+      "nav": 22.57,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261105",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-05",
+      "units": 820011000,
+      "aum": 10595928873,
+      "nav": 12.92,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261105",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-06",
+      "units": 361827000,
+      "aum": 7769335405,
+      "nav": 21.47,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261106",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-06",
+      "units": 818011000,
+      "aum": 10330922099,
+      "nav": 12.63,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261106",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-09",
+      "units": 361827000,
+      "aum": 8184341058,
+      "nav": 22.62,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261109",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-09",
+      "units": 811011000,
+      "aum": 10317074073,
+      "nav": 12.72,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261109",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-10",
+      "units": 361827000,
+      "aum": 8438702903,
+      "nav": 23.32,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261110",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-10",
+      "units": 809011000,
+      "aum": 10319739919,
+      "nav": 12.76,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261110",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-11",
+      "units": 361827000,
+      "aum": 8745180964,
+      "nav": 24.17,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261111",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-11",
+      "units": 809011000,
+      "aum": 10425224147,
+      "nav": 12.89,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261111",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-12",
+      "units": 361827000,
+      "aum": 8483954448,
+      "nav": 23.45,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261112",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-12",
+      "units": 808511000,
+      "aum": 10291035527,
+      "nav": 12.73,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261112",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-13",
+      "units": 361827000,
+      "aum": 8613533878,
+      "nav": 23.81,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261113",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-13",
+      "units": 808511000,
+      "aum": 10418450367,
+      "nav": 12.89,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261113",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-16",
+      "units": 361827000,
+      "aum": 8045199349,
+      "nav": 22.23,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261116",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-16",
+      "units": 806511000,
+      "aum": 10155416369,
+      "nav": 12.59,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261116",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-17",
+      "units": 361827000,
+      "aum": 7845727996,
+      "nav": 21.68,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261117",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-17",
+      "units": 806511000,
+      "aum": 10016677733,
+      "nav": 12.42,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261117",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-18",
+      "units": 362327000,
+      "aum": 7891289674,
+      "nav": 21.78,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261118",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-18",
+      "units": 806511000,
+      "aum": 9967738837,
+      "nav": 12.36,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261118",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-19",
+      "units": 362327000,
+      "aum": 7506489000,
+      "nav": 20.72,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261119",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-19",
+      "units": 806511000,
+      "aum": 9802276356,
+      "nav": 12.15,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261119",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-20",
+      "units": 362327000,
+      "aum": 6986060817,
+      "nav": 19.28,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261120",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-20",
+      "units": 804011000,
+      "aum": 9331379829,
+      "nav": 11.61,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261120",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-23",
+      "units": 362327000,
+      "aum": 7193693069,
+      "nav": 19.85,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261123",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-23",
+      "units": 802011000,
+      "aum": 9303988409,
+      "nav": 11.6,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261123",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-24",
+      "units": 362327000,
+      "aum": 7852586673,
+      "nav": 21.67,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261124",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-24",
+      "units": 807011000,
+      "aum": 10000538843,
+      "nav": 12.39,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261124",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-25",
+      "units": 362327000,
+      "aum": 7442260224,
+      "nav": 20.54,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261125",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-25",
+      "units": 795511000,
+      "aum": 9411422054,
+      "nav": 11.83,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261125",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-26",
+      "units": 365327000,
+      "aum": 7743087063,
+      "nav": 21.19,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261126",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-26",
+      "units": 792011000,
+      "aum": 9565938785,
+      "nav": 12.08,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261126",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-27",
+      "units": 365827000,
+      "aum": 7768388118,
+      "nav": 21.24,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261127",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-27",
+      "units": 792011000,
+      "aum": 9463032625,
+      "nav": 11.95,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261127",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-11-30",
+      "units": 365827000,
+      "aum": 8161137965,
+      "nav": 22.31,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261130",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-11-30",
+      "units": 790511000,
+      "aum": 9617574617,
+      "nav": 12.17,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261130",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-01",
+      "units": 365827000,
+      "aum": 8291016230,
+      "nav": 22.66,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261201",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-01",
+      "units": 786011000,
+      "aum": 9544992120,
+      "nav": 12.14,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261201",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-02",
+      "units": 365827000,
+      "aum": 8190126668,
+      "nav": 22.39,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261202",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-02",
+      "units": 784011000,
+      "aum": 9408126022,
+      "nav": 12,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261202",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-03",
+      "units": 365827000,
+      "aum": 8395201923,
+      "nav": 22.95,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261203",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-03",
+      "units": 774511000,
+      "aum": 9438987573,
+      "nav": 12.19,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261203",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-04",
+      "units": 365327000,
+      "aum": 8151182070,
+      "nav": 22.31,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261204",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-04",
+      "units": 768511000,
+      "aum": 9198698276,
+      "nav": 11.97,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261204",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-07",
+      "units": 365327000,
+      "aum": 7710575203,
+      "nav": 21.11,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261207",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-07",
+      "units": 763011000,
+      "aum": 8914066679,
+      "nav": 11.68,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261207",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00905",
+      "date": "2026-12-08",
+      "units": 364327000,
+      "aum": 7710435074,
+      "nav": 21.16,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/131?date=20261208",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "00961",
+      "date": "2026-12-08",
+      "units": 759011000,
+      "aum": 8931841981,
+      "nav": 11.77,
+      "change": null,
+      "source": "https://www.ftft.com.tw/official/api/etf/shares/162?date=20261208",
+      "note": "富蘭克林華美投信基金資產公告。台灣資產日，單位增減由相鄰交易日流通單位數另計。"
+    },
+    {
+      "code": "0051",
+      "date": "2026-12-24",
+      "units": 26500000,
+      "aum": 3014944607,
+      "nav": 113.77,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0051&DeviceId=null&FuncId=PCF/Daily&ticker=0051&date=20261228",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "0053",
+      "date": "2026-12-24",
+      "units": 265904000,
+      "aum": 6480297582,
+      "nav": 24.37,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0053&DeviceId=null&FuncId=PCF/Daily&ticker=0053&date=20261228",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "0055",
+      "date": "2026-12-24",
+      "units": 166154000,
+      "aum": 6319150800,
+      "nav": 38.03,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0055&DeviceId=null&FuncId=PCF/Daily&ticker=0055&date=20261228",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "006203",
+      "date": "2026-12-24",
+      "units": 10218000,
+      "aum": 1643461328,
+      "nav": 160.84,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/006203&DeviceId=null&FuncId=PCF/Daily&ticker=006203&date=20261228",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "00850",
+      "date": "2026-12-24",
+      "units": 422444000,
+      "aum": 31147516002,
+      "nav": 73.73,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00850&DeviceId=null&FuncId=PCF/Daily&ticker=00850&date=20261228",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "00940",
+      "date": "2026-12-24",
+      "units": 4912865000,
+      "aum": 56201188556,
+      "nav": 11.44,
+      "change": -2000000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00940&DeviceId=null&FuncId=PCF/Daily&ticker=00940&date=20261228",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-28"
+    },
+    {
+      "code": "0051",
+      "date": "2026-12-28",
+      "units": 26500000,
+      "aum": 2996839455,
+      "nav": 113.09,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0051&DeviceId=null&FuncId=PCF/Daily&ticker=0051&date=20261229",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-29"
+    },
+    {
+      "code": "0053",
+      "date": "2026-12-28",
+      "units": 268904000,
+      "aum": 6539097183,
+      "nav": 24.32,
+      "change": 3000000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0053&DeviceId=null&FuncId=PCF/Daily&ticker=0053&date=20261229",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-29"
+    },
+    {
+      "code": "0055",
+      "date": "2026-12-28",
+      "units": 166654000,
+      "aum": 6239404027,
+      "nav": 37.44,
+      "change": 500000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0055&DeviceId=null&FuncId=PCF/Daily&ticker=0055&date=20261229",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-29"
+    },
+    {
+      "code": "006203",
+      "date": "2026-12-28",
+      "units": 10218000,
+      "aum": 1639001474,
+      "nav": 160.4,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/006203&DeviceId=null&FuncId=PCF/Daily&ticker=006203&date=20261229",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-29"
+    },
+    {
+      "code": "00850",
+      "date": "2026-12-28",
+      "units": 422444000,
+      "aum": 30996918541,
+      "nav": 73.38,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00850&DeviceId=null&FuncId=PCF/Daily&ticker=00850&date=20261229",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-29"
+    },
+    {
+      "code": "00940",
+      "date": "2026-12-28",
+      "units": 4911365000,
+      "aum": 55923874316,
+      "nav": 11.39,
+      "change": -1500000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00940&DeviceId=null&FuncId=PCF/Daily&ticker=00940&date=20261229",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-29"
+    },
+    {
+      "code": "0051",
+      "date": "2026-12-29",
+      "units": 26500000,
+      "aum": 3080338160,
+      "nav": 116.24,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0051&DeviceId=null&FuncId=PCF/Daily&ticker=0051&date=20261230",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-30"
+    },
+    {
+      "code": "0053",
+      "date": "2026-12-29",
+      "units": 270404000,
+      "aum": 6741258923,
+      "nav": 24.93,
+      "change": 1500000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0053&DeviceId=null&FuncId=PCF/Daily&ticker=0053&date=20261230",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-30"
+    },
+    {
+      "code": "0055",
+      "date": "2026-12-29",
+      "units": 166654000,
+      "aum": 6337473709,
+      "nav": 38.03,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0055&DeviceId=null&FuncId=PCF/Daily&ticker=0055&date=20261230",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-30"
+    },
+    {
+      "code": "006203",
+      "date": "2026-12-29",
+      "units": 10218000,
+      "aum": 1676241584,
+      "nav": 164.05,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/006203&DeviceId=null&FuncId=PCF/Daily&ticker=006203&date=20261230",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-30"
+    },
+    {
+      "code": "00850",
+      "date": "2026-12-29",
+      "units": 422444000,
+      "aum": 31901539186,
+      "nav": 75.52,
+      "change": 0,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00850&DeviceId=null&FuncId=PCF/Daily&ticker=00850&date=20261230",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-30"
+    },
+    {
+      "code": "00940",
+      "date": "2026-12-29",
+      "units": 4909365000,
+      "aum": 56918054746,
+      "nav": 11.59,
+      "change": -2000000,
+      "source": "https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/00940&DeviceId=null&FuncId=PCF/Daily&ticker=00940&date=20261230",
+      "note": "元大歷史申購買回清單，按淨值日歸屬，公告日 2026-12-30"
     }
   ],
   "dates": [
@@ -1823,6 +3622,105 @@
       "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224",
       "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
       "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "0051": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
+    },
+    "0053": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
+    },
+    "0055": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
+    },
+    "006203": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
+    },
+    "00850": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
+    },
+    "00940": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231",
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-29": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261229",
+      "2026-12-28": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261228",
+      "2026-12-24": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261224"
+    },
+    "00923": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00927": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00946": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00982A": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00992A": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00415A": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00915": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00938": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00952": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "009816": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00407A": {
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00947": {
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00904": {
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00416A": {
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00936": {
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00962": {
+      "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
+      "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
+    },
+    "00987A": {
       "2026-12-30": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261230",
       "2026-12-31": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json&date=20261231"
     }
@@ -2334,6 +4232,111 @@
       "00995A",
       "00996A",
       "00999A"
+    ]
+  },
+  "issuerFeeds": {
+    "00905": "富蘭克林華美投信",
+    "00961": "富蘭克林華美投信",
+    "0050": "元大投信",
+    "0056": "元大投信",
+    "00713": "元大投信",
+    "0051": "元大投信",
+    "0053": "元大投信",
+    "0055": "元大投信",
+    "006203": "元大投信",
+    "00850": "元大投信",
+    "00940": "元大投信",
+    "00919": "群益投信",
+    "00923": "群益投信",
+    "00927": "群益投信",
+    "00946": "群益投信",
+    "00982A": "群益投信",
+    "00992A": "群益投信",
+    "00415A": "群益投信",
+    "00915": "凱基投信",
+    "00938": "凱基投信",
+    "00952": "凱基投信",
+    "009816": "凱基投信",
+    "00407A": "凱基投信",
+    "00947": "台新投信",
+    "00904": "台新投信",
+    "00416A": "台新投信",
+    "00936": "台新投信",
+    "00962": "台新投信",
+    "00987A": "台新投信"
+  },
+  "issuerCalendar": {
+    "dates": [
+      "2026-10-02",
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-21",
+      "2026-12-22",
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31"
+    ],
+    "sources": [
+      "https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&date=20260101",
+      "https://www.cna.com.tw/news/afe/202610220388.aspx",
+      "https://wwwc.twse.com.tw/zh/announcement/announcement/detail.html?233B3393D1E411F19A80005056BE3760=",
+      "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date=20260901",
+      "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date=20261001",
+      "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date=20261101",
+      "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json&date=20261201"
     ]
   }
 }

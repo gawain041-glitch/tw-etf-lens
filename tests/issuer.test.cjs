@@ -101,7 +101,7 @@ test("總覽可由歷史網址回到最新快照，切換公告與估算不改�
     getElementById:id => nodes.get(id), querySelectorAll:() => []};
   const index = JSON.parse(read("data/history/index.json"));
   const location = new URL("https://example.org/?view=universe&d=" + index.dates[1].date);
-  const window = {location, ETFIssuer:{summarize}, etfResearchReady:JSON.parse(read("data/research.json")),
+  const window = {location, ETFIssuer:require("../js/issuer-core.js"), etfResearchReady:JSON.parse(read("data/research.json")),
     history:{replaceState(a,b,url){location.href = url;}}};
   const requests = [];
   const fetch = async url => {
@@ -124,8 +124,62 @@ test("總覽可由歷史網址回到最新快照，切換公告與估算不改�
   const table = $("universeBody").innerHTML;
   $("issuerOfficialMode").click();
   assert.match($("issuerShareMeta").textContent,/投信公告/);
+  assert.equal(location.search,"?view=universe&mode=official");
+  assert.match($("issuerEvidenceBody").innerHTML,/data-issuer-code="00961"/);
+  if(index.latest==="2026-12-31"){
+    assert.match($("issuerEvidenceBody").innerHTML,/shares\/162\?date=20261231/);
+    assert.match($("issuerEvidenceBody").innerHTML,/-1,500,000/);
+    assert.match($("issuerEvidenceBody").innerHTML,/-4,500,000/);
+  }
   assert.equal($("universeBody").innerHTML,table);
   $("issuerSnapshotMode").click();
   assert.match($("issuerShareMeta").textContent,/快照估算/);
   assert.equal($("issuerSnapshotMode")["aria-pressed"],"true");
+});
+
+test("七個日曆天跨休市，以基準日收盤起算，逐日累計不把規模變化當作流量",()=>{
+  const {period}=require("../js/issuer-core.js");
+  const dates=["2026-12-24","2026-12-28","2026-12-29","2026-12-30","2026-12-31"];
+  const code="00961",issuer="富蘭克林華美投信";
+  const records=dates.map((date,i)=>({code,date,units:[1e8,1.1e8,1e8,1e8,1e8][i],nav:10+i,
+    aum:[1e8,1.1e8,1e8,1e8,1e8][i]*(10+i),source:"https://example.org/"+date}));
+  const latest={rankingDate:dates.at(-1),funds:{[code]:{issuer,market:"上市"}},
+    issuerContext:{sessions:dates,records,from:dates[0],through:dates.at(-1)}};
+  const groups=[{issuer,topFunds:[code],totalAumYi:14}];
+  const run=()=>period(latest,{},"official",7,groups);
+  const r=run();
+  assert.deepEqual(r.days,dates);assert.equal(r.count,1);assert.equal(r.issuers[0].aumDeltaYi,4);
+  assert(Math.abs(r.issuers[0].netFlowYi+.1)<1e-8);
+  records[2].change=5;
+  assert.equal(run().issuers[0].netFlowYi,null);
+  records.splice(2,1);
+  assert.equal(run().count,0);
+  assert.equal(run().issuers[0].aumDeltaYi,null);
+  assert(!period(latest,{},"official",90,groups).complete);
+});
+
+test("富蘭克林華美兩檔的公告單位差與原始快照分開，區間值按逐日原始數字重算",async()=>{
+  const {normalizeSnapshot}=await import("../js/analytics.js");
+  const {disclosures,period}=require("../js/issuer-core.js");
+  const latest=require("../data/snapshot.json");
+  if(latest.rankingDate!=="2026-12-31")return;
+  const e=require("../data/research.json");
+  const s=normalizeSnapshot(latest,e),p=normalizeSnapshot(require("../data/history/2026-12-30.json"),e);
+  const r=disclosures(s,p).rows.find(x=>x.code==="00961");
+  assert.equal(r.change,-1500000);assert.equal(r.rawDelta,-4500000);
+  assert.equal(r.flow,-.18645);
+  const groups=summarize(s,p,"official").issuers;
+  for(const [span,base] of [[7,"2026-12-24"],[30,"2026-12-01"],[90,"2026-10-02"]]){
+    const result=period(s,{},"official",span,groups);
+    assert.equal(result.days[0],base);
+    const group=result.issuers.find(x=>x.issuer==="富蘭克林華美投信");
+    assert.equal(group.paired,2);
+    let cash=0;
+    for(const code of ["00905","00961"]){
+      const rows=e.facts.filter(x=>x.code===code&&x.date>=base).sort((a,b)=>a.date.localeCompare(b.date));
+      assert.deepEqual(rows.map(r=>r.date),result.days);
+      for(let i=1;i<rows.length;i++)cash+=(rows[i].units-rows[i-1].units)*rows[i].nav;
+    }
+    assert(Math.abs(cash/1e8-group.netFlowYi)<1e-7);
+  }
 });

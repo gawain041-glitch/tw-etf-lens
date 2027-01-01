@@ -53,6 +53,13 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
     await page.locator('[data-xsort="duration"]').click();
     if(index.latest==='2026-12-31'){
       await page.selectOption('#rd-x-base','2026-12-15');
+      const metrics=page.locator('[data-perf="00961"] [data-metric] strong');
+      assert.deepEqual(await metrics.allTextContents(),['+9.93%','+10.50%','0.06 元','0.53%']);
+      for(const metric of ['total','price','yieldPct','cash']){
+        await page.locator('[data-perfsort="'+metric+'"]').click();
+        assert.equal(await page.locator('#rd-perf-table th[aria-sort="descending"]').count(),1);
+      }
+      console.log('Performance',width,(await metrics.allTextContents()).join(' '));
       assert.match(await page.innerText('[data-cross="00961"]'),/第 1 日/);
       assert.match(await page.innerText('[data-cross="00961"]'),/10\.46%/);
       await page.locator('[data-xspan="5"]').click();
@@ -112,13 +119,37 @@ const base = process.env.SITE_URL || 'http://127.0.0.1:8765/';
     const announced=await page.innerText('#issuerShareMeta');
     assert(announced.includes('投信公告'));
     if(index.latest==='2026-12-31'){
-      assert(observed.includes('可用 89 檔')&&announced.includes('可用 4 檔'));
+      assert(observed.includes('可用 89 檔')&&announced.includes('可用 23 檔'));
       assert.equal(await page.locator('#issuerSummaryBody tr').count(),22);
+      await page.click('#issuerEvidence summary');
+      const ft=page.locator('[data-issuer-code="00961"]');
+      assert.match(await ft.innerText(),/-1,500,000/);
+      assert.match(await ft.innerText(),/-4,500,000/);
+      assert.match(await ft.locator('a').getAttribute('href'),/shares\/162\?date=20261231/);
+      await page.click('#issuerEvidence summary');
+      for(const [n,first] of [[7,'2026-12-24'],[30,'2026-12-01'],[90,'2026-10-02']]){
+        await page.click('#issuerDays'+n);
+        const label=await page.innerText('#issuerRangeLabel');
+        assert(label.includes(first)&&label.includes('2026-12-31'),label);
+        const row=await page.innerText('[data-select-issuer="富蘭克林華美投信"]');
+        assert.match(row,/區間可比 2 檔/);
+        console.log('Issuer period',width,label,row.split('\n').join(' '));
+      }
+      await page.click('#issuerSnapshotMode');
+      assert.match(await page.innerText('#issuerRangeLabel'),/未滿 90 天/);
+      await page.click('#issuerFullPeriod');
+      assert.match(await page.innerText('#issuerRangeLabel'),/2026-10-02/);
+      await page.click('#issuerDays1');
     }
     await page.click('#issuerSnapshotMode');
     if(index.latest==='2026-12-31')assert((await page.innerText('#issuerSummaryBody')).includes('0.233%'));
     assert.equal(await page.innerText('#issuerShareMeta'),observed);
     console.log('Issuer modes',width,observed,announced);
+    await page.goto(base+'?view=universe&mode=official&days=90#issuerShareHeading');
+    await page.locator('#issuerSummaryBody tr').first().waitFor();
+    assert.equal(await page.locator('#issuerOfficialMode').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#issuerDays90').getAttribute('aria-pressed'),'true');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth<=1),'issuer page overflow');
     assert.deepEqual(errors,[]);
     console.log('Six views, fund search, radar controls and exports OK',width);
    } catch(e) {

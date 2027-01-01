@@ -298,9 +298,31 @@
           <button type="button" id="issuerSnapshotMode" class="btn btn-primary btn-sm" aria-pressed="true">快照估算</button>
           <button type="button" id="issuerOfficialMode" class="btn btn-soft btn-sm" aria-pressed="false">投信公告</button>
         </div>
+        <div class="btn-group issuer-period" role="group" aria-label="總覽統計期間">
+          <button type="button" id="issuerDays1" class="btn btn-sm btn-primary" aria-pressed="true">單日</button>
+          <button type="button" id="issuerDays7" class="btn btn-sm btn-soft" aria-pressed="false">近 7 天</button>
+          <button type="button" id="issuerDays30" class="btn btn-sm btn-soft" aria-pressed="false">近 30 天</button>
+          <button type="button" id="issuerDays90" class="btn btn-sm btn-soft" aria-pressed="false">近 90 天</button>
+        </div>
+        <div id="issuerRange" hidden>
+          <strong id="issuerRangeLabel" aria-live="polite"></strong>
+          <p id="issuerRangeNote"></p>
+          <button id="issuerFullPeriod" type="button" class="btn btn-sm btn-soft" hidden>查看投信公告完整期間</button>
+        </div>
         <p class="panel-sub" id="issuerShareMethod"></p>
         <p class="panel-sub" id="issuerShareNotes"></p>
         <p class="panel-sub" id="issuerUpdateInfo">週一至週五台灣時間 15:30、20:00 排程抓取資料，實際發布時間可能延後。重新讀取會回到網站最新快照，休市或資料待核時日期可能不變。</p>
+        <details id="issuerEvidence">
+          <summary id="issuerEvidenceLabel">逐檔核對投信公告</summary>
+          <p class="panel-sub" id="issuerPending"></p>
+          <p class="panel-sub">依投信資產日歸檔。規模及淨值採同日公告，單位增減與淨申贖估算須有相鄰兩日資料。快照單位差僅供對照。部分官網會切換至最新公告，請確認原始日期。</p>
+          <div class="scroll" tabindex="0" aria-label="投信公告逐檔明細">
+            <table>
+              <thead><tr><th>ETF 與來源</th><th>投信</th><th>最近收錄日</th><th class="num">淨資產（億）</th><th class="num">淨值（元）</th><th class="num">公告單位數</th><th class="num">公告單位差</th><th class="num">快照單位差</th><th class="num">估計淨申贖</th></tr></thead>
+              <tbody id="issuerEvidenceBody"></tbody>
+            </table>
+          </div>
+        </details>
         <div class="scroll">
           <table>
             <thead>
@@ -308,9 +330,9 @@
                 <th>投信公司（點擊篩選下方榜單）</th>
                 <th class="num">可用／收錄（被動／主動）</th>
                 <th class="num">合計規模（億）</th>
-                <th class="num">單日規模變動</th>
-                <th class="num">單日淨申贖估算</th>
-                <th class="num">樣本占比</th>
+                <th class="num" id="issuerAumLabel">單日規模變動</th>
+                <th class="num" id="issuerFlowLabel">單日淨申贖估算</th>
+                <th class="num" id="issuerShareLabel">樣本占比</th>
                 <th>納入計算的商品</th>
               </tr>
             </thead>

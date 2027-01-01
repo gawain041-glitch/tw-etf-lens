@@ -69,7 +69,18 @@ export function normalizeSnapshot(snapshot, research) {
   // Keep the original observations separate from dates and values supplied by issuer disclosures.
   const sessions = research?.dates || [];
   const covered = sessions.includes(day) && day >= research?.from && day <= research?.through;
-  const issuerContext = {sessions, splitScope: covered ? research.eventScope?.[day] ?? null : []};
+  const history = {};
+  for(const f of research?.facts || []){
+    if(f.calc || !funds[f.code] || !validDate(f.date) || f.date>day || !(f.aum>0 && f.units>0 && f.nav>0))continue;
+    if(!history[f.code])history[f.code]={latest:"",count:0};
+    const item=history[f.code];
+    if(item.latest<f.date)item.latest=f.date;
+    item.count++;
+  }
+  const issuerContext = {sessions, history, feeds:research?.issuerFeeds||{},
+    records:research?.facts||[], calendar:research?.issuerCalendar?.dates||[],
+    scopes:research?.eventScope||{}, through:research?.through, from:research?.from,
+    splitScope: covered ? research.eventScope?.[day] ?? null : []};
   return {...snapshot, rawFunds:snapshot.funds, issuerContext, funds,
     stats: {...snapshot.stats, verifiedAum:verified.length, completeCount:rows.filter(f=>f.complete).length}};
 }

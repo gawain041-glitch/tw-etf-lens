@@ -139,7 +139,7 @@ async function initialise(){
   window.etfResearchReady=embed?.research||read('research.json');
   const e=await window.etfResearchReady;
   const ix=embed?.index||await read('history/index.json');
-  const snapshots=embed?.snapshots||Object.fromEntries(await Promise.all(ix.dates.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)).slice(0,60).map(async x=>[x.date,await read('history/'+x.date+'.json')])));
+  const snapshots=embed?.snapshots||Object.fromEntries(await Promise.all(ix.dates.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date)).slice(0,96).map(async x=>[x.date,await read('history/'+x.date+'.json')])));
   window.etfRadarSnapshots=snapshots;
   document.dispatchEvent(new Event('etf-snapshots'));
   archive=F.prepare(snapshots,e);archive.through=e.through;window.Payout.validateEvents(archive.events);

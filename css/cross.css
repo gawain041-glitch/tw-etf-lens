@@ -1,4 +1,18 @@
-#rd-cross,#issuerShareHeading{scroll-margin-top:5rem}
+#rd-cross,#rd-performance,#issuerShareHeading{scroll-margin-top:5rem}
+#issuerEvidence{background:#f3f8f8;border:1px solid #d8e6e6;border-radius:.65rem;padding:.75rem .95rem;margin:.85rem 0;scroll-margin-top:6rem}
+#issuerEvidence summary{cursor:pointer;color:#165c56;font-weight:650;line-height:1.7}
+#issuerEvidence .scroll{max-height:24rem;background:white}
+#issuerEvidence a{color:#00665d;text-decoration:underline}
+#issuerEvidence .mismatch{background:#fff4d9;color:#7b4409}
+#issuerEvidence .panel-sub{margin:.55rem 0;line-height:1.65}
+#issuerEvidence .num{font-variant-numeric:tabular-nums}
+.issuer-period{margin:.65rem 0;flex-wrap:wrap}
+#issuerRange{background:#f1f7f8;border-left:3px solid #198776;padding:.8rem 1rem;margin:.65rem 0;border-radius:.25rem;line-height:1.65;color:#193e4c}
+#issuerRange p{font-size:.85rem;margin:.25rem 0}
+#issuerRange button{margin-top:.4rem}
+#issuerRange[hidden],#issuerFullPeriod[hidden]{display:none!important}
+#issuerSummaryBody tr.period-ok td:first-child{box-shadow:inset 3px 0 #168579}
+#issuerSummaryBody td small{display:block;font-weight:400;color:var(--muted);font-size:.76rem}
 #rd-cross .rd-scroll{margin-top:.8rem}
 #rd-cross button[aria-pressed=true]{color:#fff;background:var(--accent);border-color:var(--accent)}
 #rd-cross .xc-diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.4rem,1fr));gap:.6rem;color:var(--deep);background:var(--quiet);padding:.85rem 1rem;margin-top:.9rem;border-radius:.65rem;align-items:center}
@@ -13,4 +27,17 @@
  #rd-cross .xc-diff{grid-template-columns:1fr 1fr}
  #rd-cross .xc-diff b{grid-column:1/-1}
  #rd-cross [data-xspan]{font-size:.8rem;padding:.4rem .55rem}
+}
+#rd-cross h3{font-size:1rem;color:var(--deep);margin:1.25rem 0 0}
+#rd-performance{scroll-margin-top:5rem}
+#rd-performance .rd-scroll{max-height:25rem;margin-top:.5rem}
+#rd-perf-table :is(th,td) small{display:block;font-size:.77rem}
+#rd-perf-table td:first-child small{max-width:11rem;overflow:hidden;text-overflow:ellipsis}
+#rd-perf-table td:first-child .xc-note{white-space:normal;color:#875001}
+#view-radar #rd-perf-table th button{text-align:right}
+#rd-perf-table tr.xc-vs td{background:#eff6fb}
+#rd-perf-table td[data-metric=total] strong{color:#076555}
+@media(max-width:550px){
+ #rd-perf-table td:first-child small{max-width:6.5rem}
+ #view-radar #rd-perf-table :is(th,td){padding:.42rem}
 }

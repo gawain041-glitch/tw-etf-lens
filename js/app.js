@@ -43,6 +43,7 @@ const state = {
   lookupSort: "weight", // "weight" | "value"
   universeSearch: "",
   issuerMode: "snapshot",
+  issuerSpan: 1,
   universeIssuerFilter: "all",
   universeStrategyFilter: "all",
   showAllUniverse: false,
@@ -1153,6 +1154,30 @@ function renderLookupView() {
 
 /* ==================== VIEW 3: COMPETITOR OBSERVATORY (STRICTLY OFFICIAL!) ==================== */
 
+function renderIssuerEvidence() {
+  const info = window.ETFIssuer?.disclosures?.(state.snapshot,state.prevSnapshot);
+  if (!info) return new Map();
+  const number = x => Number.isFinite(x) ? x.toLocaleString("zh-TW") : "—";
+  $("issuerEvidenceLabel").textContent =
+    `逐檔核對投信公告　已追蹤 ${info.tracked} 家 ${info.rows.length} 檔，當日可用 ${info.issuers} 家 ${info.usable} 檔，兩日可比 ${info.comparable} 檔`;
+  const awaiting=info.rows.filter(r=>!r.valid).map(r=>r.code);
+  $("issuerPending").textContent =
+    (awaiting.length ? `已接來源，當日尚待核對 ${awaiting.join("、")}。` : "") +
+    (info.pending.length ? `尚未接入的投信包括 ${info.pending.join("、")}。` : "");
+  $("issuerEvidenceBody").innerHTML=info.rows.sort((a,b)=>
+    Number(b.valid)-Number(a.valid) || b.count-a.count || a.issuer.localeCompare(b.issuer,"zh-TW") || a.code.localeCompare(b.code)
+  ).map(r=>{
+    const diff=r.change!=null&&r.rawDelta!=null&&r.change!==r.rawDelta;
+    const link=r.source?`<a href="${escapeHtml(r.source)}" rel="noopener noreferrer" target="_blank">公告 ↗</a>`:"待核";
+    return `<tr data-issuer-code="${escapeHtml(r.code)}"><td><strong>${escapeHtml(r.code)}</strong> ${link}<div class="ticker-sub">${escapeHtml(r.name)}</div></td>
+      <td>${escapeHtml(r.issuer)}</td><td>${escapeHtml(r.latest||"—")}<div class="ticker-sub">已收錄 ${r.count} 日</div></td>
+      <td class="num">${r.valid?r.aum.toFixed(4):"—"}</td><td class="num">${r.valid?r.nav.toFixed(2):"—"}</td><td class="num">${number(r.units)}</td>
+      <td class="num">${number(r.change)}</td><td class="num${diff?" mismatch":""}">${number(r.rawDelta)}${diff?'<div>與公告不同</div>':""}</td>
+      <td class="num">${r.conflict?"增減待核":fmtSignedAum(r.flow)}</td></tr>`;
+  }).join("");
+  return new Map(info.rows.map(r=>[r.code,r]));
+}
+
 function issuerSummary() {
   const official = state.issuerMode === "official";
   for (const [id, selected] of [["issuerSnapshotMode", !official], ["issuerOfficialMode", official]]) {
@@ -1175,9 +1200,36 @@ function issuerSummary() {
     "占比分母 " + (s.total ? amount(s.total) : "待核")
   ].join(" ｜ ");
   $("issuerShareMethod").textContent = (official
-    ? "規模採同日投信公告淨資產。"
+    ? "規模採投信同日基金資產公告或申購買回清單的淨資產。"
     : "估算規模以當日快照單位數乘以同日預估淨值，可能與投信公告不同。") +
     "樣本占比只計本模式可用商品，並非全市場占有率。淨申贖估算以兩日單位數之差乘以當日淨值。";
+  const span=state.issuerSpan;
+  for(const n of [1,7,30,90]){
+    const btn=$("issuerDays"+n);
+    btn.setAttribute("aria-pressed",String(n===span));
+    btn.classList.toggle("btn-primary",n===span);
+    btn.classList.toggle("btn-soft",n!==span);
+  }
+  $("issuerRange").hidden=span===1;
+  $("issuerAumLabel").textContent=span===1?"單日規模變動":"區間規模變動";
+  $("issuerFlowLabel").textContent=span===1?"單日淨申贖估算":"累計淨申贖估算";
+  $("issuerShareLabel").textContent=span===1?"樣本占比":"期末樣本占比";
+  if(span!==1){
+    const r=window.ETFIssuer.period(state.snapshot,window.etfRadarSnapshots||EMBED?.snapshots,state.issuerMode,span,s.issuers);
+    const label=r.complete?`近 ${span} 天`:`未滿 ${span} 天，僅列可查區間`;
+    $("issuerRangeLabel").textContent=r.days.length?
+      `${label}　${r.days[0]} 收盤至 ${r.end} 收盤，共 ${r.days.length-1} 個交易日`:
+      `近 ${span} 天　缺期初資料或交易日曆，暫不計算`;
+    $("issuerRangeNote").textContent=`規模變動可比 ${r.count} 檔，淨申贖可估 ${r.flowCount||0} 檔。`+
+      (!r.complete&&!official?"尚無完整期間的快照，可切換投信公告查看已回補的商品。":"")+
+      (r.unchecked.length?`${r.unchecked.length} 檔的部分日期未涵蓋分割查核，僅供估算。`:"");
+    $("issuerFullPeriod").hidden=official||r.complete;
+    $("issuerShareMethod").textContent=(official?"採投信同日公告。":"採同日單位數及預估淨值。")+
+      "以基準日往前推算日曆天數，遇休市取前一交易日收盤。期末規模與占比採當日全部可用樣本。區間變動只計全期資料齊全的商品，淨申贖按每日單位差乘當日淨值後累加。";
+    $("issuerShareNotes").textContent=`全期可比檔數列在規模變動下方。「—」代表資料不足。`+
+      (r.conflicts.length?`單位差與列報增減不符的商品有 ${r.conflicts.join("、")}，${official?"暫不計算淨申贖":"快照採兩日差額"}。`:"");
+    return r.issuers;
+  }
   const notes = [];
   for (const [reason,codes] of s.excluded)
     notes.push(`未納入 ${codes.length} 檔（${reason}${codes.length <= 6 ? " · " + codes.join("、") : ""}）`);
@@ -1195,6 +1247,7 @@ function issuerSummary() {
 function renderUniverseView() {
   const prevOfficial = state.prevSnapshot?.funds;
   const issuers = issuerSummary();
+  const disclosures = renderIssuerEvidence();
   const funds = Object.values(state.officialFunds);
   $("universeHeading").textContent = funds.some(f => !(f.aumYi > 0)) ?
     "收錄清單（部分規模待核，暫不排名）" : `樣本規模排行（${funds.length} 檔）`;
@@ -1205,11 +1258,12 @@ function renderUniverseView() {
     .map((row) => {
       const selected = state.universeIssuerFilter === row.issuer;
       const barW = row.marketSharePct==null?0:Math.min(100, Math.max(0, row.marketSharePct));
-      return `<tr class="clickable-row ${selected ? "is-selected-row" : ""}" data-select-issuer="${escapeHtml(row.issuer)}">
+      const paired=state.issuerSpan===1?"":`<small title="${escapeHtml(row.pairedCodes?.join("、")||"")}">區間可比 ${row.paired||0} 檔</small>`;
+      return `<tr class="clickable-row ${row.paired?"period-ok":""} ${selected ? "is-selected-row" : ""}" data-select-issuer="${escapeHtml(row.issuer)}">
         <td><strong>${escapeHtml(row.issuer)}</strong></td>
         <td class="num">${row.fundCount}／${row.collectedCount} 檔 <span class="muted">(${row.passiveCount}被 / ${row.activeCount}主)</span></td>
         <td class="num"><strong>${amount(row.totalAumYi)}</strong></td>
-        <td class="num ${signClass(row.aumDeltaYi)}">${fmtSignedAum(row.aumDeltaYi)}</td>
+        <td class="num ${signClass(row.aumDeltaYi)}">${fmtSignedAum(row.aumDeltaYi)}${paired}</td>
         <td class="num ${signClass(row.netFlowYi)}">${fmtSignedAum(row.netFlowYi)}</td>
         <td class="num">
           <div class="overlap-cell">
@@ -1244,7 +1298,8 @@ function renderUniverseView() {
       const isAdded = selectedIds.has(f.code);
       const badgeClass = f.strategy === "主動式" ? "badge badge-active" : "badge";
       const prevF = prevOfficial ? prevOfficial[f.code] : null;
-      const aumDelta = f.aumDayDeltaYi;
+      const disclosure = disclosures.get(f.code);
+      const aumDelta = disclosure?.delta ?? f.aumDayDeltaYi;
       const rankDelta =
         prevF && f.aumRank && f.aumRank <= 200 && prevF.aumRank ? prevF.aumRank - f.aumRank : 0;
       const rankIndicator =
@@ -1254,9 +1309,10 @@ function renderUniverseView() {
           ? ` <span class="loss" title="名次下降 ${Math.abs(rankDelta)}">▼${Math.abs(rankDelta)}</span>`
           : "";
 
+      const flow = disclosure?.conflict ? null : disclosure?.flow ?? f.netFlowYi;
       const flowCell =
-        f.netFlowYi !== null && f.netFlowYi !== undefined
-          ? `<div class="${signClass(f.netFlowYi)}">${fmtSignedAum(f.netFlowYi)}</div><div class="ticker-sub">${escapeHtml(fmtUnitLots(f.unitChange))}</div>`
+        flow != null
+          ? `<div class="${signClass(flow)}">${fmtSignedAum(flow)}</div><div class="ticker-sub">${escapeHtml(fmtUnitLots(disclosure?.change??f.unitChange))}</div>`
           : `<span class="muted">—</span>`;
 
       const futSum = Number(f.futuresNetSum ?? f.derivativesSum) || 0;
@@ -1278,6 +1334,7 @@ function renderUniverseView() {
         <td class="num muted">${f.aumRank ? "#"+f.aumRank : "—"}${rankIndicator}</td>
         <td>
           <strong>${escapeHtml(f.code)}</strong> ${escapeHtml(f.name)}
+          ${disclosure?.source ? `<a href="${escapeHtml(disclosure.source)}" target="_blank" rel="noopener noreferrer">投信公告↗</a>` : ""}
           ${f.url ? `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" style="font-size:0.76rem; margin-left:0.25rem; white-space:nowrap;">明細↗</a>` : ""}
         </td>
         <td><span class="badge badge-issuer">${escapeHtml(f.issuer || "—")}</span></td>
@@ -1497,6 +1554,8 @@ function syncUniverseUrl() {
   if (EMBED || !window.history?.replaceState || state.view !== "universe") return;
   const url = new URL(window.location.href);
   url.search = "?view=universe";
+  if(state.issuerMode==="official") url.searchParams.set("mode","official");
+  if(state.issuerSpan!==1) url.searchParams.set("days",String(state.issuerSpan));
   if (state.selectedDateKey !== "latest") url.searchParams.set("d", state.selectedDateKey);
   window.history.replaceState({}, "", url.toString());
 }
@@ -1901,9 +1960,23 @@ function bindEvents() {
     showToast(`已將 ${btn.dataset.addAndJump} 加入組合`);
   });
 
+  document.addEventListener?.("etf-snapshots",()=>{
+    if(state.snapshot && state.issuerSpan!==1)renderUniverseView();
+  });
+  for(const n of [1,7,30,90])$("issuerDays"+n).addEventListener("click",()=>{
+    state.issuerSpan=n;
+    syncUniverseUrl();
+    if(state.snapshot)renderUniverseView();
+  });
+  $("issuerFullPeriod").addEventListener("click",()=>{
+    state.issuerMode="official";
+    syncUniverseUrl();
+    if(state.snapshot)renderUniverseView();
+  });
   for (const [id, mode] of [["issuerSnapshotMode", "snapshot"], ["issuerOfficialMode", "official"]]) {
     $(id).addEventListener("click", () => {
       state.issuerMode = mode;
+      syncUniverseUrl();
       if (state.snapshot) renderUniverseView();
     });
   }
@@ -1973,6 +2046,9 @@ async function init() {
   loadCustomFunds();
   bindEvents();
   const view = new URLSearchParams(location.search).get("view");
+  if(view==="universe" && new URLSearchParams(location.search).get("mode")==="official")state.issuerMode="official";
+  const span=Number(new URLSearchParams(location.search).get("days"));
+  if(view==="universe"&&[7,30,90].includes(span))state.issuerSpan=span;
   switchView(["radar","universe"].includes(view) ? view : location.search ? "portfolio" : "flows");
   try {
     await fetchHistoryIndex(false);
@@ -1995,6 +2071,10 @@ async function init() {
     }
     renderAll();
     if(view==="universe"&&location.hash==="#issuerShareHeading")$("issuerShareHeading").scrollIntoView();
+    if(view==="universe"&&location.hash==="#issuerEvidence"){
+      $("issuerEvidence").open=true;
+      $("issuerEvidence").scrollIntoView();
+    }
   } catch (err) {
     $("coverageText").textContent = `載入資料快照失敗：${err.message}`;
     $("snapshotDateSelect").innerHTML = `<option value="latest">載入失敗</option>`;
