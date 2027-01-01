@@ -20,20 +20,23 @@ def html(url,brief=False):
         for m in list(re.finditer(r'申購買回清單|\bpcf\b|(?:get|load)(?:etf|holdings)',r.text,re.I))[:8]:print("TAG",' '.join(r.text[max(0,m.start()-95):m.start()+120].split()))
     return doc,r
 
-for i in [23,5]:
+import kgi,taishin
+out=[]
+for code in kgi.CODES:
+    try:out.append(kgi.fetch(session,code,"2026-12-31"))
+    except Exception as e:print('FAIL',code,str(e)[:115])
+    time.sleep(.8)
+dump('kgi',out)
+out=[]
+for code in taishin.CODES:
+    try:out.append(taishin.fetch(session,code,"2026-12-31","2027-01-04"))
+    except Exception as e:print('FAIL',code,str(e)[:115])
+    time.sleep(.8)
+dump('ts2',out)
+for opt in ['?date=2026/12/31','?date=2026-12-31','?date=20261231']:
     try:
-        doc,r=html("https://www.megafunds.com.tw/MEGA/etf/etf_product.aspx?id="+str(i),True)
-        for sel in ["title","#asset_div","h1","h2","h3"]:
-            print("MEGA",sel,[t.get_text(" ",strip=True)[:370] for t in doc.select(sel)][:3])
-        print('MC',re.findall(r'.{0,23}(?:00690|00996A).{0,42}',' '.join(doc.stripped_strings))[:6])
-    except Exception as e:print('FAIL',str(e)[:100])
-    time.sleep(1.2)
-
-for c in ['J015','J024']:
-    try:
-        doc,r=html('https://www.kgifund.com.tw/Fund/Detail?fundID='+c,True)
-        t=' '.join(doc.stripped_strings)
-        print('KGI',c,doc.title.get_text(strip=True)[:90],re.findall(r'.{0,70}基金淨值資產價值.{0,155}',t)[:2])
-        print('KC',re.findall(r'.{0,23}(?:00915|00407A).{0,42}',t)[:6])
-    except Exception as e:print('FAIL',str(e)[:100])
-    time.sleep(.9)
+        doc,r=html('https://www.capitalfund.com.tw/etf/product/detail/195/buyback'+opt,True)
+        text=''.join(doc.stripped_strings)
+        print('CAPDAY',opt,re.findall(r'.{10}每基數實際申購總價金',text)[:2],doc.select_one('#condition-date').get("value"))
+    except Exception as ex:print("FAIL",str(ex)[:95])
+    time.sleep(1)
