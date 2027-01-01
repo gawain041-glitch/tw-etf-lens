@@ -20,10 +20,32 @@ def html(url,brief=False):
         for m in list(re.finditer(r'申購買回清單|\bpcf\b|(?:get|load)(?:etf|holdings)',r.text,re.I))[:8]:print("TAG",' '.join(r.text[max(0,m.start()-95):m.start()+120].split()))
     return doc,r
 
-for url in ['https://www.ftft.com.tw/etf/product/details/?id=131&tab=holdings','https://www.ftft.com.tw/etf/product/details/?id=162&tab=holdings','https://websys.fsit.com.tw/FubonETF/Trade/Pcf.aspx?lan=TW&stkId=006208','https://websys.fsit.com.tw/FubonETF/Trade/Pcf.aspx?ddate=20261231&stkId=006208','https://websys.fsit.com.tw/FubonETF/Trade/Pcf.aspx?ddate=20261231&stkId=00405A']:
+for k,d in [('162','20261231'),('131','20261231'),('131','20261230'),('162','20261224')]:
     try:
-        doc,r=html(url)
-        print('DATES',[(a.get('id'),a.get('name'),a.get('value','')[:20],a.get_text(' ',strip=True)[:115]) for a in doc.select("select,input[type=date],input[type=text]")][:12])
-        for m in list(re.finditer(r'基金在外流通單位數|查詢日期|基金每單位淨值',r.text))[:4]:print("CTX",' '.join(r.text[max(0,m.start()-300):m.start()+460].split()))
-    except Exception as e:print("FAIL",type(e).__name__,str(e)[:80])
-    time.sleep(.6)
+        u='https://www.ftft.com.tw/official/api/etf/shares/'+k+'?date='+d
+        r=session.get(u,timeout=18)
+        print('FT',k,d,r.status_code,len(r.content),r.url[:110])
+        obj=r.json()
+        print('VALUES',str({k:v if not isinstance(v,list) else 'n='+str(len(v)) for k,v in obj.items()})[:1400])
+        print('SAMPLE',str(obj)[:560])
+    except Exception as ex:print('FAIL',str(ex)[:80])
+    time.sleep(.7)
+import issuer_sync
+for code,id in {"00919":195,"00923":365,"00927":366,"00946":388,"00982A":399,"00992A":500,"00415A":504}.items():
+    try:
+        url=f'https://www.capitalfund.com.tw/etf/product/detail/{id}/buyback'
+        doc,r=html(url,True)
+        print('CAP',code,doc.title.get_text(strip=True)[:90],[(x.name,x.get_text(strip=True)[:70]) for x in doc.select("h1,h2,h3") if code in x.get_text(strip=True)][:3])
+        for x in doc.select("script,style,noscript"):x.decompose()
+        t=''.join(doc.stripped_strings)
+        i=t.find("申購買回清單公告")
+        print("BODY",code,t[max(0,i-75):i+465])
+    except Exception as ex:print('FAIL',str(ex)[:130])
+    time.sleep(.9)
+for code in '0050 0051 0053 0055 0056 006203 00713 00850 00940'.split():
+    try:
+        issuer_sync.PCF[code]='https://www.yuantaetfs.com/tradeInfo/pcf/'+code
+        row=issuer_sync._fetch(session,code,'2026-12-31')
+        print("YUANTA",code,row['units'],row['aum'],row['nav'])
+    except Exception as ex:print('FAIL',code,str(ex)[:150])
+    time.sleep(.9)
