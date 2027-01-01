@@ -113,3 +113,58 @@ def _fetch(session,code,date):
         raise ValueError("維護中或轉址不符，未取得申購買回清單")
     raw=getattr(res,"content",None)
     return parse_pcf(code,raw.decode("utf-8-sig") if isinstance(raw,bytes) else res.text,date)
+
+
+_YUANTA_NAMES = {
+    "0050": "元大台灣卓越50基金",
+    "0051": "元大台灣中型100基金",
+    "0053": "元大台灣電子科技基金",
+    "0055": "元大台灣金融基金",
+    "0056": "元大台灣高股息基金",
+    "006203": "元大摩台基金",
+    "00713": "元大台灣高股息低波動ETF基金",
+    "00850": "元大台灣ESG永續ETF基金",
+    "00940": "元大台灣價值高息ETF基金",
+}
+
+
+def fetch_previous(session, code, day, posted):
+    """Query a PCF by announcement date, and return only the requested NAV date."""
+    day, posted = _day(day), _day(posted)
+    if code not in _YUANTA_NAMES or day >= posted:
+        raise ValueError("元大歷史清單代號或日期次序無效")
+    query_date = posted.replace("-", "")
+    url = ("https://etfapi.yuantaetfs.com/ectranslation/api/bridge?"
+           "APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/"
+           f"{code}&DeviceId=null&FuncId=PCF/Daily&ticker={code}&date={query_date}")
+    res = session.get(url, timeout=15, allow_redirects=False)
+    res.raise_for_status()
+    if res.status_code != 200 or res.url != url:
+        raise ValueError("元大歷史清單網址或狀態不符")
+    payload = res.json()
+    p = payload.get("PCF") if isinstance(payload, dict) else None
+    if not isinstance(p, dict) or p.get("markcd") != code:
+        raise ValueError("元大歷史清單基金代號不符")
+    name = unicodedata.normalize("NFKC", str(p.get("fundname", ""))).replace("臺", "台")
+    if re.sub(r"\s+", "", name) != _YUANTA_NAMES[code]:
+        raise ValueError("元大歷史清單基金簡稱不符")
+    if p.get("trandate") != day.replace("-", "") or p.get("anndate") != query_date:
+        raise ValueError("元大歷史清單淨值日或公告日不符")
+
+    def amount(field):
+        value = str(p.get(field))
+        if not re.fullmatch(r"[+-]?\d+(?:\.0+)?", value):
+            raise ValueError("元大歷史清單整數欄位異常 " + field)
+        return _int(value.split(".")[0])
+
+    aum, units, change = map(amount, ("totalav", "osunit", "issuesdiff"))
+    raw_nav = str(p.get("nav"))
+    if not re.fullmatch(N, raw_nav):
+        raise ValueError("元大歷史清單淨值格式異常")
+    nav = Decimal(raw_nav)
+    if min(aum, units, nav) <= 0 or units - change <= 0:
+        raise ValueError("元大歷史清單單位數、淨資產或淨值非正數")
+    if (Decimal(aum)/units).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) != nav:
+        raise ValueError("元大歷史清單淨資產除以單位數與公告淨值不符")
+    return dict(code=code, date=day, units=units, aum=aum, nav=float(nav), change=change,
+                source=url, note=f"元大歷史申購買回清單，按淨值日歸屬，公告日 {posted}")
