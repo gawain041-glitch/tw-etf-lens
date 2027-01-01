@@ -1,133 +1,125 @@
-"""Issuer PCF observations and official TWSE closing prices, no disk writes."""
-from datetime import date as Day
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+"""Read public issuer disclosures. Preserve both original snapshots and confirmed history."""
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from time import monotonic, sleep
 from urllib.parse import urlsplit
-from bs4 import BeautifulSoup
-import re
-import unicodedata
+import requests
+import ftft
+import kgi
+import pcf_tw
+import taishin
+from pcf_tw import _day, parse_pcf
 
-PCF = {code: "https://www.yuantaetfs.com/tradeInfo/pcf/"+code for code in ("0050","0056","00713")}
-PCF["00919"] = "https://www.capitalfund.com.tw/etf/product/detail/195/buyback"
 TWSE = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json"
-D = r"\d{4}[-/]\d{2}[-/]\d{2}"
-I = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?![\d,.])"
-N = r"\d+(?:\.\d{1,6})?(?![\d,.])"
-M = r"(?:TWD|NTD)"
+PCF = {c: ftft.BASE + number for c,number in ftft.CODES.items()}
+PCF.update(pcf_tw.PCF)
+PCF.update({c: kgi.source(c) for c in kgi.CODES})
+PCF.update({c: taishin.source(c) for c in taishin.CODES})
 
 
-def _day(d):
-    d = str(d)
-    if not re.fullmatch(D,d):
-        raise ValueError("日期無效")
-    return Day.fromisoformat(d.replace("/","-")).isoformat()
+def feed_names():
+    return {**dict.fromkeys(ftft.CODES, "富蘭克林華美投信"),
+            **dict.fromkeys(pcf_tw.YUANTA, "元大投信"),
+            **dict.fromkeys(pcf_tw.CAPITAL, "群益投信"),
+            **dict.fromkeys(kgi.CODES, "凱基投信"),
+            **dict.fromkeys(taishin.CODES, "台新投信")}
 
 
-def _int(s):
-    if not re.fullmatch(rf"[+-]?{I}",s):
-        raise ValueError("單位數或金額格式異常")
-    number=int(s.replace(",",""))
-    if abs(number)>9007199254740991:
-        raise ValueError("超出網頁整數精度")
-    return number
+def _fetch(session, code, day, posted=None):
+    if code in ftft.CODES:
+        return ftft.fetch(session, code, day)
+    if code in kgi.CODES:
+        return kgi.fetch(session, code, day)
+    if code in taishin.CODES:
+        return taishin.fetch(session, code, day, posted)
+    if posted:
+        return pcf_tw.fetch_previous(session, code, day, posted)
+    return pcf_tw._fetch(session, code, day)
 
 
-def parse_pcf(code,content,date):
-    """Select the NAV date, independently of upload, split and announcement dates."""
-    date=_day(date)
-    soup=BeautifulSoup(content,"html.parser")
-    for tag in soup.select("script,style,noscript,template"):
-        tag.decompose()
-    text=unicodedata.normalize("NFKC",soup.get_text(" ",strip=True)).replace("−","-")
-    text=re.sub(r"\s+","",text)
-
-    def one(pattern,field):
-        matches=re.findall(pattern,text,re.I)
-        if len(matches)!=1:
-            raise ValueError(field+"缺漏或不唯一")
-        return matches[0]
-
-    if code=="00919":
-        if "00919群益台灣精選高息" not in text or "申購買回清單公告" not in text:
-            raise ValueError("群益基金身分或申購買回清單未確認")
-        text=text.split("申購買回清單公告",1)[1].split("股票代號",1)[0]
-        d=one(rf"({D})每基數申購總價金差額","群益價金差額日")
-        if _day(d)!=_day(one(rf"({D})每基數實際申購總價金","群益實際價金日")):
-            raise ValueError("群益日期不一致")
-        aum=one(rf"基金淨資產價值\(元\){M}({I})","淨資產")
-        nav=one(rf"每受益權單位淨資產價值\(元\)-台幣交易{M}({N})","淨值")
-        units=one(rf"已發行受益權單位總數-台幣交易({I})","單位總數")
-        change=one(rf"與前日已發行單位差異數-台幣交易([+-]?{I})","單位差異")
-        note="群益投信申購買回清單，兩項每基數申購價金日期一致"
-    elif code in PCF:
-        if not re.search(rf"(?<!\d){code}(?:基金簡稱|FundSimpleName):元大",text,re.I):
-            raise ValueError("元大基金身分未確認，可能維護中")
-        section=re.search(r"(?:實物|現金)申購買回清單公告|(?:Cash|Inkind)Creation/RedemptionPCF",text,re.I)
-        if not section:
-            raise ValueError("元大公告未載入")
-        text=re.split(r"基金權重|投資區域|每(?:現金|實物)申購單位之受益權單位數",text[section.end():],maxsplit=1)[0]
-        aum=one(rf"(?:基金淨資產價值|FundNetAssetValue)(?:\(元\))?{M}({I})","淨資產")
-        posted=_day(one(rf"(?:公告日期|AnnounceDate):({D})","公告日期"))
-        units=one(rf"(?:已發行受益權單位總數|TotalOutstandingShares)({I})","單位總數")
-        change,d,nav=one(rf"(?:與前日已發行單位差異數|NetChangeinOutstandingShares)([+-]?[\d,]+(?:\.0+)?)"
-                         rf"({D})(?:每受益權單位淨資產價值\(元\)|NAVPerShare){M}({N})","淨值日及單位差異")
-        change=change.split(".")[0]
-        if posted<_day(d):
-            raise ValueError("公告日期早於淨值日")
-        note=f"元大申購買回清單，按淨值日歸屬，公告日 {posted}"
-    else:
-        raise ValueError("不支援該基金")
-    if _day(d)!=date:
-        raise ValueError(f"清單資料日 {_day(d)}，非 {date}")
-    units,aum,change=map(_int,(units,aum,change))
-    nav=Decimal(nav)
-    if min(units,aum,nav)<=0 or units-change<=0:
-        raise ValueError("單位、規模或淨值非正數")
-    if (Decimal(aum)/units).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)!=nav:
-        raise ValueError("清單淨資產除以單位數與公告淨值不符")
-    return dict(code=code,date=date,units=units,aum=aum,nav=float(nav),change=change,source=PCF[code],note=note)
-
-
-def _fetch(session,code,date):
-    url=PCF[code]
-    res=session.get(url,headers={"Accept-Language":"zh-TW,zh;q=0.9"},timeout=15)
-    res.raise_for_status()
-    expected,actual=urlsplit(url),urlsplit(getattr(res,"url",None) or url)
-    if actual.scheme!="https" or actual.hostname not in {expected.hostname,expected.hostname[4:]} or actual.path.rstrip("/")!=expected.path:
-        raise ValueError("維護中或轉址不符，未取得申購買回清單")
-    raw=getattr(res,"content",None)
-    return parse_pcf(code,raw.decode("utf-8-sig") if isinstance(raw,bytes) else res.text,date)
-
-
-def sync_issuers(session,evidence,date,prices,price_source=TWSE):
-    date=_day(date)
-    facts=evidence.setdefault("facts",[])
-    quotes=evidence.setdefault("quote",{})
-    sources=evidence.setdefault("quoteSources",{})
-    updated,warnings,priced=[],[],[]
-    result=dict(updated=updated,warnings=warnings,priced=priced)
-    for code in PCF:
-        try:
-            row=_fetch(session,code,date)
-            old=[f for f in facts if f["code"]==code and f["date"]==date]
-            if len(old)>1 or old and not old[0].get("calc") and any(
-                old[0].get(k) is not None and old[0][k]!=row[k] for k in ("units","aum","nav","change")
-            ):
-                raise ValueError("投信清單與既有核對值衝突或重複，保留原值")
-            days=sorted(set(evidence.get("dates",[]))|{date})
-            pos=days.index(date)
-            if pos and (Day.fromisoformat(date)-Day.fromisoformat(days[pos-1])).days<=4:
-                prior=next((f for f in facts if f["code"]==code and f["date"]==days[pos-1]
-                            and f.get("units") and not f.get("calc")),None)
-                if prior and prior["units"]+row["change"]!=row["units"]:
+def merge_fact(evidence, row):
+    """One row per security and NAV date. A snapshot may never stand in for a missing publication."""
+    code, day = row['code'], _day(row['date'])
+    units, aum, nav, change = (row.get(k) for k in ('units','aum','nav','change'))
+    u = urlsplit(row.get('source', ''))
+    allowed = {urlsplit(PCF[code]).hostname}
+    if code in pcf_tw.YUANTA:
+        allowed.add("etfapi.yuantaetfs.com")
+    if (u.scheme != 'https' or u.hostname not in allowed or u.username or u.password
+            or day != row['date'] or row.get('calc')):
+        raise ValueError("來源、商品或淨值日不符")
+    if (not all(type(x) is int and 0 < x <= 2**53-1 for x in (units, aum))
+            or type(nav) not in (float,int) or not 0 < nav < 10**8
+            or (change is not None and (type(change) is not int or not 0 < units-change <= 2**53-1))
+            or (Decimal(aum)/units).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) != Decimal(str(nav))):
+        raise ValueError("申購清單數值未通過驗算")
+    facts = evidence.setdefault("facts", [])
+    old = [f for f in facts if f["code"] == code and f["date"] == day]
+    if len(old)>1 or old and not old[0].get("calc") and any(
+        old[0].get(k) is not None and old[0][k] != row.get(k) for k in ("units","aum","nav","change")
+    ):
+        raise ValueError("投信清單與既有核對值衝突或重複，保留原值")
+    days = evidence.get("dates", [])
+    if day in days:
+        pos = days.index(day)
+        for neighbor in facts:
+            if neighbor['code']!=code or neighbor.get('calc') or not neighbor.get('units'):
+                continue
+            if pos and neighbor["date"]==days[pos-1] and change is not None:
+                if neighbor["units"] + change != units:
                     raise ValueError("單位增減與前次核對值不符，請確認日曆或分割")
-            if old:
-                old[0].update(row)
-                old[0].pop("calc",None)
-            else:
-                facts.append(row)
-            updated.append(code)
-        except Exception as exc:
-            warnings.append(code+" 投信資料未更新，"+(str(exc) if isinstance(exc,ValueError) else type(exc).__name__))
+            if pos+1<len(days) and neighbor["date"]==days[pos+1] and neighbor.get('change') is not None:
+                if units + neighbor["change"] != neighbor["units"]:
+                    raise ValueError("回補單位數與次一交易日清單不符")
+    if old:
+        old[0].update(row)
+        old[0].pop('calc', None)
+    else:
+        facts.append(dict(row))
+
+
+def sync_issuers(session, evidence, date, prices, price_source=TWSE, *, funds=None, pause=.75):
+    date = _day(date)
+    facts = evidence.setdefault("facts", [])
+    quotes = evidence.setdefault("quote", {})
+    sources = evidence.setdefault("quoteSources", {})
+    updated, warnings, priced = [], [], []
+    result = dict(updated=updated, warnings=warnings, priced=priced, repaired=[])
+    feeds = evidence['issuerFeeds'] = feed_names()
+    dates = evidence.get('dates', [])
+    # Also try the preceding session, if a delayed publication was missed.
+    prev = dates[-2] if len(dates)>=2 and dates[-1]==date else None
+    last, stopped = {}, set()
+    for code, issuer in feeds.items():
+        if funds is not None:
+            if code not in funds:
+                continue
+            if funds[code].get('issuer') != issuer:
+                warnings.append(code+" 投信歸屬異動，等待確認")
+                continue
+        days = [date]
+        if (prev and (code in ftft.CODES or code in pcf_tw.YUANTA or code in taishin.CODES)
+                and not any(f['code']==code and f['date']==prev and not f.get('calc') for f in facts)):
+            days.insert(0,prev)
+        for day in days:
+            if issuer in stopped:
+                continue
+            if isinstance(session,requests.Session) and issuer in last:
+                sleep(max(0,pause+last[issuer]-monotonic()))
+            try:
+                row = _fetch(session,code,day,date if day!=date else None)
+                if row['code'] != code or row['date'] != day:
+                    raise ValueError("非指定商品或基準日")
+                merge_fact(evidence,row)
+                (updated if day==date else result['repaired']).append(code)
+            except Exception as exc:
+                err = exc.__cause__ or exc
+                status = getattr(getattr(err, 'response',None),'status_code',None)
+                if status in (401,403,429) or isinstance(err, (requests.Timeout, requests.ConnectionError)):
+                    stopped.add(issuer)
+                detail = str(exc)[:100] if isinstance(exc,ValueError) else type(exc).__name__
+                warnings.append(f"{code} {day} 投信資料未更新，{detail}")
+            finally:
+                last[issuer] = monotonic()
     parsed=urlsplit(price_source or "")
     if parsed.scheme!="https" or not (parsed.hostname or "").endswith(".twse.com.tw"):
         warnings.append("未確認為上市官方行情來源，收盤價未更新")

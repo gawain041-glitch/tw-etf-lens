@@ -20,23 +20,19 @@ def html(url,brief=False):
         for m in list(re.finditer(r'申購買回清單|\bpcf\b|(?:get|load)(?:etf|holdings)',r.text,re.I))[:8]:print("TAG",' '.join(r.text[max(0,m.start()-95):m.start()+120].split()))
     return doc,r
 
-import kgi,taishin
-out=[]
-for code in kgi.CODES:
-    try:out.append(kgi.fetch(session,code,"2026-12-31"))
-    except Exception as e:print('FAIL',code,str(e)[:115])
-    time.sleep(.8)
-dump('kgi',out)
-out=[]
-for code in taishin.CODES:
-    try:out.append(taishin.fetch(session,code,"2026-12-31","2027-01-04"))
-    except Exception as e:print('FAIL',code,str(e)[:115])
-    time.sleep(.8)
-dump('ts2',out)
-for opt in ['?date=2026/12/31','?date=2026-12-31','?date=20261231']:
+import issuer_sync,update_data,taishin
+e=json.loads(Path('data/research.json').read_text())
+s=json.loads(Path('data/snapshot.json').read_text())
+p=json.loads(Path('data/peer-prices.json').read_text())
+d=s['rankingDate']
+prices={c:v[d] for c,v in p['prices'].items() if d in v}
+result=issuer_sync.sync_issuers(update_data.make_session(),e,d,prices,p['sources'][d],funds=s['funds'])
+print('RESULT',result)
+dump('incoming',[x for x in e['facts'] if x['date']>=e['dates'][-2]])
+for url in ['https://www.tsit.com.tw/ETF/Home/Pcf/00936','https://www.tsit.com.tw/ETF/Home/Pcf/00936?FundType=ALL&DataDate=2027%2F01%2F04']:
     try:
-        doc,r=html('https://www.capitalfund.com.tw/etf/product/detail/195/buyback'+opt,True)
-        text=''.join(doc.stripped_strings)
-        print('CAPDAY',opt,re.findall(r'.{10}每基數實際申購總價金',text)[:2],doc.select_one('#condition-date').get("value"))
-    except Exception as ex:print("FAIL",str(ex)[:95])
-    time.sleep(1)
+        doc,r=html(url,True)
+        t=''.join(doc.stripped_strings)
+        print('TSN',re.findall('.{10}每基數實際申購總價金',t),[(a.get('name'),a.get('value','')[:17]) for a in doc.select('input') if 'date' in str(a.get('name','')).lower()][:5])
+    except Exception as exc:print("FAIL",str(exc)[:100])
+    time.sleep(.9)
