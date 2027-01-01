@@ -20,13 +20,20 @@ def html(url,brief=False):
         for m in list(re.finditer(r'申購買回清單|\bpcf\b|(?:get|load)(?:etf|holdings)',r.text,re.I))[:8]:print("TAG",' '.join(r.text[max(0,m.start()-95):m.start()+120].split()))
     return doc,r
 
-import taishin
-out=[]
-for code in taishin.CODES:
-    for day,posted in [('2026-12-31',None),('2026-12-30','2026-12-31')]:
-        try:
-            row=taishin.fetch(session,code,day,posted)
-            out.append(row)
-        except Exception as e:print('FAIL',code,day,str(e)[:120])
-        time.sleep(.9)
-dump('ts',out)
+for i in [23,5]:
+    try:
+        doc,r=html("https://www.megafunds.com.tw/MEGA/etf/etf_product.aspx?id="+str(i),True)
+        for sel in ["title","#asset_div","h1","h2","h3"]:
+            print("MEGA",sel,[t.get_text(" ",strip=True)[:370] for t in doc.select(sel)][:3])
+        print('MC',re.findall(r'.{0,23}(?:00690|00996A).{0,42}',' '.join(doc.stripped_strings))[:6])
+    except Exception as e:print('FAIL',str(e)[:100])
+    time.sleep(1.2)
+
+for c in ['J015','J024']:
+    try:
+        doc,r=html('https://www.kgifund.com.tw/Fund/Detail?fundID='+c,True)
+        t=' '.join(doc.stripped_strings)
+        print('KGI',c,doc.title.get_text(strip=True)[:90],re.findall(r'.{0,70}基金淨值資產價值.{0,155}',t)[:2])
+        print('KC',re.findall(r'.{0,23}(?:00915|00407A).{0,42}',t)[:6])
+    except Exception as e:print('FAIL',str(e)[:100])
+    time.sleep(.9)
