@@ -20,32 +20,22 @@ def html(url,brief=False):
         for m in list(re.finditer(r'申購買回清單|\bpcf\b|(?:get|load)(?:etf|holdings)',r.text,re.I))[:8]:print("TAG",' '.join(r.text[max(0,m.start()-95):m.start()+120].split()))
     return doc,r
 
-for k,d in [('162','20261231'),('131','20261231'),('131','20261230'),('162','20261224')]:
+for url in ['https://www.cathaysite.com.tw/ETF/purchase?code=CN&lang=zh_TW','https://www.fhtrust.com.tw/ETF/etf_detail/ETF23', 'https://cwapi.cathaysite.com.tw/api/ETF/GetETFAssets?FundCode=CN&SearchDate=2026-12-31','https://www.tsit.com.tw/ETF/Home/Pcf/00936?FundType=ALL&DataDate=2026-12-31','https://etfapi.yuantaetfs.com/ectranslation/api/bridge?APIType=ETFAPI&CompanyName=YUANTAFUNDS&PageName=/tradeInfo/pcf/0050&DeviceId=null&FuncId=PCF/Daily&ticker=0050&date=20261231']:
     try:
-        u='https://www.ftft.com.tw/official/api/etf/shares/'+k+'?date='+d
-        r=session.get(u,timeout=18)
-        print('FT',k,d,r.status_code,len(r.content),r.url[:110])
-        obj=r.json()
-        print('VALUES',str({k:v if not isinstance(v,list) else 'n='+str(len(v)) for k,v in obj.items()})[:1400])
-        print('SAMPLE',str(obj)[:560])
-    except Exception as ex:print('FAIL',str(ex)[:80])
-    time.sleep(.7)
-import issuer_sync
-for code,id in {"00919":195,"00923":365,"00927":366,"00946":388,"00982A":399,"00992A":500,"00415A":504}.items():
-    try:
-        url=f'https://www.capitalfund.com.tw/etf/product/detail/{id}/buyback'
         doc,r=html(url,True)
-        print('CAP',code,doc.title.get_text(strip=True)[:90],[(x.name,x.get_text(strip=True)[:70]) for x in doc.select("h1,h2,h3") if code in x.get_text(strip=True)][:3])
-        for x in doc.select("script,style,noscript"):x.decompose()
-        t=''.join(doc.stripped_strings)
-        i=t.find("申購買回清單公告")
-        print("BODY",code,t[max(0,i-75):i+465])
-    except Exception as ex:print('FAIL',str(ex)[:130])
-    time.sleep(.9)
-for code in '0050 0051 0053 0055 0056 006203 00713 00850 00940'.split():
-    try:
-        issuer_sync.PCF[code]='https://www.yuantaetfs.com/tradeInfo/pcf/'+code
-        row=issuer_sync._fetch(session,code,'2026-12-31')
-        print("YUANTA",code,row['units'],row['aum'],row['nav'])
-    except Exception as ex:print('FAIL',code,str(ex)[:150])
-    time.sleep(.9)
+        print('ITEM',r.url[:88],doc.title.get_text(strip=True)[:70] if doc.title else r.text[:690])
+        t=' '.join(doc.stripped_strings)
+        i=t.find('基金淨資產價值')
+        if i>=0:print('CONTEXT',t[max(0,i-185):i+380])
+    except Exception as ex:print('FAIL',url[:70],str(ex)[:110])
+    time.sleep(.6)
+
+for k in ['131','162']:
+    for q in ['','?date=20270104','?date=2027-01-04','?date=20261230','?date=2026-12-31']:
+        try:
+            url='https://www.ftft.com.tw/official/api/etf/shares/'+k+q
+            r=session.get(url,timeout=12)
+            r.encoding='utf-8'
+            print('FTEST',url[-20:],r.status_code,r.text[:420])
+            time.sleep(1)
+        except Exception as ex:print("FAIL",k,str(ex)[:80])
