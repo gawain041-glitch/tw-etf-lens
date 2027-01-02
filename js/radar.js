@@ -26,6 +26,15 @@ const statusMsg=()=>{
  return last+(failed.length?'本次未取得 '+failed.join('、')+'，已保留舊樣本。':'');
 };
 const days=()=>state.period==='custom'?[state.start,state.end]:[R.offset(today,1-Number(state.period)),today];
+// Distinguish an observed channel with zero matches from a day with no sample.
+function sampleWindow(start,end){
+ const observed=new Set(R.articles(news.items,start,end,state.channel,'').map(x=>x.date));
+ const missing=[];
+ for(let d=start;d<=end;d=R.offset(d,1))if(!observed.has(d))missing.push(d);
+ const n=observed.size,total=n+missing.length;
+ const note='所選頻道有樣本 '+n+'／'+total+' 天（篩選關鍵字前）。'+(missing.length?'— 表示該段無樣本，＊ 表示只涵蓋部分日期。':'');
+ return {observed,missing,n,total,note};
+}
 const units=v=>Number.isFinite(v)?fmt(v,Math.abs(R.round(v*100)-Math.round(v*100))>.001?3:2):'—';
 
 function setup(){
@@ -57,6 +66,7 @@ function render(){
  let [start,end]=days();
  $('period').innerHTML=['7','30','90','custom'].map(k=>`<button data-period="${k}" aria-pressed="${state.period===k}">${k==='custom'?'自訂':'近 '+k+' 天'}</button>`).join('');
  $('custom-date').hidden=state.period!=='custom';
+ const coverage=sampleWindow(start,end);
  const items=R.articles(news.items,start,end,state.channel,state.word);
  const list=R.classify(items);
  const sorted=list.slice(0,-1).sort((a,b)=>state.sort==='volume'?b.items.length-a.items.length||b.breadth-a.breadth:b.breadth-a.breadth||b.items.length-a.items.length);
@@ -65,19 +75,24 @@ function render(){
  $('window').textContent=start+' 至 '+end+' · 共 '+items.length+' 篇';
  $('topics').innerHTML=[...sorted,list.at(-1)].map(t=>`<button data-topic="${t.id}" aria-pressed="${t.id===topic.id}"><span>${t.label}</span><b>${t.items.length}</b><small>${t.breadth} 個來源</small><i style="width:${t.items.length*100/Math.max(1,...list.map(x=>x.items.length))}%"></i></button>`).join('');
  const dates=news.items.map(x=>x.date).filter(R.valid).sort();
- $('quality').innerHTML=`<strong>索引日期　${esc(news.asOf||'—')}</strong><p>${esc(statusMsg())} 標題可歸入多個議題。篇數只代表收錄樣本。</p>
+ $('quality').innerHTML=`<strong>索引日期　${esc(news.asOf||'—')}</strong><p>${esc(statusMsg())} 
+ ${coverage.note} 標題可歸入多個議題。篇數只代表收錄樣本。</p>
  ${dates.length?`<p>現有標題自 ${dates[0]} 至 ${dates.at(-1)}。未收錄的日子不代表沒有報導。</p>`:''}
  <details><summary>來源狀態</summary>${news.feeds.map(f=>`<p>${esc(f.name)} · ${f.ok?f.count+' 筆':'未取得'}</p>`).join('')}<p>各來源列本次取得筆數，榜單按期間篩選並跨來源去重。</p></details>`;
  const social=topic.items.filter(x=>x.channel==='social').length;
  const bins=[],span=Math.round((Date.parse(end)-Date.parse(start))/86400000)+1, step=Math.ceil(span/15);
  for(let day=start;day<=end;day=R.offset(day,step)){
   const next=R.offset(day,step);
-  bins.push([day,topic.items.filter(x=>x.date>=day&&x.date<next).length]);
+  const last=next>end?end:R.offset(next,-1);
+  const gaps=coverage.missing.filter(d=>d>=day&&d<=last).length;
+  const spanDays=1+Math.round((Date.parse(last)-Date.parse(day))/86400000);
+  const n=topic.items.filter(x=>x.date>=day&&x.date<next).length;
+  bins.push([day,n,spanDays-gaps,spanDays,last]);
  }
  const peak=Math.max(1,...bins.map(x=>x[1]));
  const sources=topic.items.map(x=>`<li>${link(x.url,x.title)}<small>${esc(x.source)} · ${x.date} · ${x.channel==='social'?'社群':'新聞'}</small></li>`);
  $('theme').innerHTML=`<div class="rd-theme"><div><div class="fr-brow">${topic.items.length} 篇標題　／　${topic.breadth} 個來源</div><h2>${topic.label}</h2><p>${topic.question}</p></div>
- <div class="rd-spark"><div>新聞 ${topic.items.length-social}　社群 ${social}　·　每 ${step} 天</div><div class="rd-bars">${bins.map(([d,n])=>`<span title="${d} 起 · ${n} 篇" style="height:${Math.max(2,n/peak*75)}%"><b>${n}</b></span>`).join('')}</div><div class="rd-line rd-spread">${start.slice(5)}<span>${end.slice(5)}</span></div></div></div>
+ <div class="rd-spark"><div>新聞 ${topic.items.length-social}　社群 ${social}　·　每 ${step} 天</div><div class="rd-bars">${bins.map(([d,n,seen,size,last])=>`<span title="${d} 至 ${last} · ${seen?n+' 篇':'無樣本'} · 有樣本 ${seen}/${size} 天" style="height:${Math.max(2,n/peak*75)}%${seen?'':';background:transparent'}"><b>${seen?n+(seen<size?'＊':''):'—'}</b></span>`).join('')}</div><div class="rd-line rd-spread">${start.slice(5)}<span>${end.slice(5)}</span></div></div></div>
  ${sources.length?`<ul>${sources[0]}</ul>${sources.length>1?`<details><summary>再看 ${sources.length-1} 篇原文與出處</summary><ul>${sources.slice(1).join('')}</ul></details>`:''}`:'<p class="rd-warn">沒有符合的原文樣本。可調整期間或來源，持股比較仍可使用。</p>'}`;
  const mentions=mentioned();
  if(mentions.length){
@@ -187,7 +202,7 @@ function summary(){
  const directly=topic.items.filter(x=>x.codes.includes(a.code)||x.codes.includes(b.code));
  const cited=[...new Set([...directly,...topic.items])].slice(0,3);
  return [topic.label+'｜'+R.groups[state.group][0]+'　'+label,
-  '取樣期間　'+start+' 至 '+end+'，'+({all:'新聞與社群',news:'新聞',social:'社群'}[state.channel])+(state.word?'，標題含「'+state.word+'」':'')+'，'+topic.items.length+' 篇，'+topic.breadth+' 個來源。'+statusMsg(),
+  '取樣期間　'+start+' 至 '+end+'，'+({all:'新聞與社群',news:'新聞',social:'社群'}[state.channel])+(state.word?'，標題含「'+state.word+'」':'')+'，'+topic.items.length+' 篇，'+topic.breadth+' 個來源。'+statusMsg()+sampleWindow(start,end).note,
   '直接點名　'+a.code+' 共 '+a.direct+' 篇，'+b.code+' 共 '+b.direct+' 篇。只計完整代號，同篇可能同時提到兩檔。',
   '採訪問題　'+topic.question,
   '比較依據　'+(state.customReason||R.groups[state.group][2]),
@@ -210,7 +225,9 @@ function exportFile(kind){
    const pair=R.pair(r,b);
    rows.push([topic.label,start,end,state.channel,state.word,R.groups[state.group][0],state.customReason||R.groups[state.group][2],result.date,r.code,r.f?.name,r.f?.indexName||r.f?.strategy,r.direct,companies.join('、'),r.hits?.map(x=>x[1]).join('、'),r.exposure,r.stocks?.[0]?.[1],r.one,r.five,r.ten,result.median,r.rank,result.valid.length,result.prev,r.delta,pair?.count,pair?.overlap,b?.code,r.problem||'已揭露現股試算，待核',R.link(r.f?.url),r.key?snapshot(r):'',r.previousKey?snapshot({key:r.previousKey}):'']);
   }
-  rows.forEach((row,i)=>row.push(...window.ETFCrossUI.csv(i?row[8]:null)));
+  const coverage=sampleWindow(start,end);
+  const audit=[R.valid(news.asOf)?news.asOf:'',coverage.n,coverage.total,coverage.missing.join(' / '),statusMsg()];
+  rows.forEach((row,i)=>row.push(...window.ETFCrossUI.csv(i?row[8]:null),...(i?audit:['標題索引日','頻道有樣本日數（關鍵字前）','區間日數','頻道無樣本日期','標題來源狀態'])));
   content=rows.map(row=>row.map(csvCell).join(',')).join('\r\n');ext='csv';
  }else{
   const safe=x=>String(x??'').replace(/[\r\n]+/g,' ').replace(/([\\<>|\x60\[\]*])/g,'\\$1');
